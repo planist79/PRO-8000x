@@ -5112,7 +5112,52 @@ class Browse(PanelTest):
         self.s.turn(1)
         self.assertRegex(self.s.shows(), r"\d")
         self.s.press("ASSIGN")
+        self.assertShows("nod1", "a short press returns to the selected route")
+        self.s.turn(1)
+        self.assertShows("nod2", "VALUE browses again")
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
         self.assertShows("P  1")
+
+    def test_direct_knobs_edit_the_selected_route_without_changing_noise(self):
+        noise = self.s.params()["noise"]
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("FIL_ENV_AMT", 0.12)  # source-order index 3: LFO 2 unipolar
+        self.s.pot("PMOD_OSC_B", 0.92)   # destination-order index 45: Morph
+        self.s.pot("NOISE", 0.0)
+        negative = (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), -99)
+        self.assertIn(negative, self.s.routes())
+        self.s.pot("NOISE", 0.75)
+        route = (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 49)
+        self.assertIn(route, self.s.routes())
+        self.s.pot("NOISE", 1.0)
+        self.assertIn((route[0], route[1], 99), self.s.routes())
+        self.assertNotIn((pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("cutoff"), 20), self.s.routes())
+        self.assertEqual(self.s.params()["noise"], noise, "the NOISE knob is reserved while editing")
+        self.s.press("ASSIGN")
+        self.assertShows("nod1", "the edited route remains selected")
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.assertShows("P  1")
+
+    def test_direct_knobs_can_reassign_a_route_while_its_depth_is_zero(self):
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("FIL_ENV_AMT", 0.12)
+        self.s.pot("NOISE", 0.6)
+        self.s.pot("NOISE", 0.5)
+        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("cutoff"), 0), self.s.routes())
+        self.s.pot("PMOD_OSC_B", 0.92)
+        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 0), self.s.routes())
+        self.s.pot("NOISE", 0.75)
+        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 49), self.s.routes())
 
 
 class StepRecording(PanelTest):
