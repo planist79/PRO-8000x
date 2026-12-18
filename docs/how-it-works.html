@@ -590,13 +590,14 @@
         <path class="ln" d="M31 74 V54"/><text x="20" y="48" class="t-xs">"P8P2", name</text>
         <path class="ln" d="M398 74 V54"/><text x="398" y="48" class="t-xs" text-anchor="middle">later settings</text>
         <path class="ln" d="M526.5 74 V54"/><text x="526.5" y="48" class="t-xs" text-anchor="middle">0.10.0 chords</text>
+        <path class="ln" d="M535.2 74 V54"/><text x="550" y="48" class="t-xs" text-anchor="middle">glide mode</text>
         <path class="ln" d="M578 132 V152"/><text x="578" y="166" class="t-xs" text-anchor="middle">checksum</text>
         <path class="ln" d="M586.5 74 V54"/><text x="592" y="48" class="t-xs">"P8S2", header</text>
         <path class="ln" d="M858 132 V152"/><text x="860" y="166" class="t-xs" text-anchor="end">checksum</text>
         <text x="20" y="150" class="t-xs">0</text><text x="125" y="150" class="t-xs" text-anchor="middle">96</text><text x="238.75" y="150" class="t-xs" text-anchor="middle">200</text><text x="282.5" y="150" class="t-xs" text-anchor="middle">240</text><text x="387.5" y="150" class="t-xs" text-anchor="middle">336</text><text x="408.3" y="164" class="t-xs" text-anchor="middle">355</text><text x="517.7" y="150" class="t-xs" text-anchor="middle">455</text><text x="535.2" y="164" class="t-xs" text-anchor="middle">471</text><text x="593.1" y="150" class="t-xs" text-anchor="middle">524</text>
         <text x="20" y="200" class="t-sm">Layer 1 and layer 2 sit side by side in every per-layer part: the knobs are 26 values for layer 1, then 26 for layer 2.</text>
         <text x="20" y="222" class="t-sm">Reserved bytes are all zero, and zero in a new field always means "what older firmware did".</text>
-        <text x="20" y="244" class="t-sm">The patch half is more than nine tenths full; the 37 bytes left are for what comes next.</text>
+        <text x="20" y="244" class="t-sm">The patch half is more than nine tenths full; the 36 reserved bytes are for what comes next.</text>
       </svg>
     </div></div>
     <figcaption><b>Figure 15.</b> A record to scale, offsets in bytes. The whole patch memory is 128 of these.</figcaption>
@@ -612,7 +613,8 @@
         <tr><td>336–354</td><td>Later settings</td><td>Cycle counts, stage times in note values, layer links, one shot LFO cycles, what restarts the LFOs under a sequence, both-layers routes: the fields added since 0.9.1.</td></tr>
         <tr><td>355–454</td><td>0.9.5 settings</td><td>Unison voices, each route's Via (2 bytes) and depth in tenths, and the arp's range, added notes and Chaos.</td></tr>
         <tr><td>455–470</td><td>0.10.0 chords</td><td>Chord memory, 8 bytes per layer: up to 7 intervals above the key (0 ends them) and a flags byte. All zero, as in every older patch, is no chord.</td></tr>
-        <tr><td>471–507</td><td>Reserved</td><td>37 bytes of zeros for what comes next.</td></tr>
+        <tr><td>471</td><td>Glide mode</td><td>Fixed Rate (0, also the default for older patches) or Fixed Time (1).</td></tr>
+        <tr><td>472–507</td><td>Reserved</td><td>36 bytes of zeros for what comes next.</td></tr>
         <tr><td>508–511</td><td>Checksum</td><td>Over everything before it. A record that fails is shown as damaged rather than played.</td></tr>
         <tr><td>512–523</td><td>"P8S2" and the sequence header</td><td>Length, number of lanes, clock division, tempo, flags, swing, smoothing, arpeggio mode.</td></tr>
         <tr><td>524–763</td><td>Steps and lanes</td><td>240 bytes shared: each step takes 4 (note, velocity, gate, and a byte for probability, ratchets and which notes hold past the gate) plus 1 per automation lane. That's 60 steps with no lanes, 30 with all four. The last one or two lanes can hold a step's extra chord notes instead of modulation: two spare bits in the flags say how many.</td></tr>
@@ -745,7 +747,7 @@
 </div>
 
 <footer class="site">
-  PRO-8000, firmware for the Behringer PRO-800 · documentation for 0.11.0 · <a href="https://github.com/klaine/pro-8000">Source on GitHub</a> ·
+  PRO-8000, firmware for the Behringer PRO-800 · documentation for 0.11.1 · <a href="https://github.com/klaine/pro-8000">Source on GitHub</a> ·
   <a href="index.html">Home</a><a href="sound-design.html">Sound design →</a>
   <br>Wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Not affiliated with Behringer or Music Tribe.
 </footer>

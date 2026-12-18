@@ -2560,13 +2560,14 @@ Behringer's multilingual PRO-800 Quick Start Guide, from a Gear4music mirror (Mu
 - **Stock chord mode** is #36's design (hold a chord, Unison on, stored in the preset), plus a second gesture: the
   sustain pedal pressed while holding a chord in Unison mode captures it. Worth adding to 36a.
 - **Stock menus not covered** (#2): voice select / kill, retune element, autotune precision, external filter mod,
-  voice spread, glide mode (time / speed), screen brightness, randomise preset, bank copy / paste. Replies only.
+  voice spread, screen brightness, randomise preset, bank copy / paste. Fixed Rate / Fixed Time glide mode is now
+  implemented per patch from issue #98; its other trigger, curve and destination variants remain out of scope.
 
 ### Allocation (frozen before coding; the MIDI entries reserved for their place in the order)
 
 | What | 0.10.0, steps 0-7 | 0.10.0, MIDI steps 8-12 |
 |---|---|---|
-| Patch record | 455-470 chord: per layer 7 intervals (0 ends) and a flags byte. 471-507 stay free (37 B) | none |
+| Patch record | 455-470 chord: per layer 7 intervals (0 ends) and a flags byte; 471 glide mode (0 rate, 1 time); 472-507 free (36 B) | none |
 | Global page 0x1F400 | 19 init slot + 1 (0 none); 28-31 a checksum over 16-27 (bad = defaults: 0.9.5 blocks, downgrades, leftovers); `write_global` writes 32 bytes | 20 socket, 21 notes out, 22 out channel, 23 flags (clock out, knob CC, local off, chain), 24-25 CC out numbers, 26-27 spare; written 0 from step 4 under a valid checksum, so 0 must mean each field's default; the CC map at 0x1F420-0x1F4E7 with its own magic and checksum |
 | Host settings | 95 init-patch; the read-only four follow; SYSEX_MAX 211 | 96 midi-socket, 97 notes-out, 98 out-channel, 99 clock-out, 100 knob-cc, 101 cc-out-a, 102 cc-out-b, 103 pc-out (stock's MIDI PC Tx); SYSEX_MAX 227 |
 | CC map slot | | a parameter id byte and a nibble: layer rule (2 bits: edit layer, both, 1, 2) and a fine bit (the slot is the low 7 bits of a coarse/fine pair, for stock's 80 + i) |
@@ -2691,7 +2692,7 @@ for tool commands, the node tests for the pages; MANUAL.md and the cheat sheet i
    with hysteresis. 36d: held chords re-voice, following GLIDE (droppable). 36e: `pro800 chord`, the web page, preset
    JSON `chord 1/2` and presets/README.md.
    **Done 2026-11-05 (simulator only).** 38b0a49 first: each voice's `key` and `slot`, note-offs, pressure, reuse
-   and the mono line by key. Then `chord[2][8]` in synth.c (record 455-470, `OFF_RESERVED` 471, 37 B left), chords
+   and the mono line by key. Then `chord[2][8]` in synth.c (record 455-470; byte 471 was then free, now the glide mode), chords
    active with Unison on outside the per-channel modes (`chord_on()`; `unison_on()` is the stack where no chord
    replaces it, `lone_mono()` keeps the raw switch). Poly: `chord_gate_on()` per slot, slot 0 first so
    `voicing_for()` reads the new note's velocity, the others allocated after it (never one of the chord's own);
