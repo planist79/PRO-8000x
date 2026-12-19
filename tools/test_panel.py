@@ -5126,7 +5126,10 @@ class Browse(PanelTest):
         self.s.ms(650)
         self.s.let_go("ASSIGN")
         self.s.press("ASSIGN")
-        self.s.pot("FIL_ENV_AMT", 0.12)  # source-order index 3: LFO 2 unipolar
+        self.s.pot("FIL_ENV_AMT", 0.12)
+        self.assertIn((pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("cutoff"), 20), self.s.routes(),
+                      "FIL ENV AMT is not the source selector")
+        self.s.pot("PMOD_FIL_ENV", 0.12)  # source-order index 3: LFO 2 unipolar
         self.s.pot("PMOD_OSC_B", 0.92)   # destination-order index 45: Morph
         self.s.pot("NOISE", 0.0)
         negative = (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), -99)
@@ -5150,7 +5153,7 @@ class Browse(PanelTest):
         self.s.ms(650)
         self.s.let_go("ASSIGN")
         self.s.press("ASSIGN")
-        self.s.pot("FIL_ENV_AMT", 0.12)
+        self.s.pot("PMOD_FIL_ENV", 0.12)
         self.s.pot("NOISE", 0.6)
         self.s.pot("NOISE", 0.5)
         self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("cutoff"), 0), self.s.routes())

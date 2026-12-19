@@ -1186,7 +1186,7 @@ static void assign_edit_depth(int depth)
 
 static void assign_edit_pot(int index, int32_t value)
 {
-    if (index == POT_FIL_ENV_AMT)
+    if (index == POT_PMOD_FIL_ENV)
         assign_edit_route(pot_choice(value, source_order, (int)sizeof source_order), assign_dest);
     else if (index == POT_PMOD_OSC_B)
         assign_edit_route(assign_source, pot_choice(value, dest_order, (int)sizeof dest_order));
