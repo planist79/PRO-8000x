@@ -1,4 +1,11 @@
-# PRO-8000
+# PRO-8000x
+
+Built on Klaine’s great PRO-8000 firmware for the Behringer PRO-800.
+This fork focuses on sound refinements and even more intuitive front-panel control.
+
+
+_
+Original:
 
 PRO-8000 is an alternative firmware for the Behringer PRO-800 (STM32F446), flashed through the synth's own
 bootloader. Written from scratch for this hardware, with GliGli's p600fw (Prophet-600 firmware) as the reference for
