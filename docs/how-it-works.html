@@ -420,7 +420,7 @@
 
   <h3>Envelopes with an analog shape</h3>
   <div class="prose">
-    <p>Every voice has four ADSR envelopes: filter, amp, Env 3 and Env 4. By default they're shaped like the envelope chips in classic polysynths: the attack charges towards 1.5 and stops when it reaches 1, so it shoots up and eases into the top. Decay and release fall exponentially, and their times are measured to −60 dB, so a release that says 2 s really is gone at 2 s. Each envelope can also take a linear curve or a swell, add a delay and a hold (DAHDSR), start from key <em>up</em> instead of key down, or cycle; those are the same formulas with different stage orders.</p>
+    <p>Every voice has four ADSR envelopes: filter, amp, Env 3 and Env 4. By default they're shaped like the envelope chips in classic polysynths: the attack charges towards 1.5 and stops when it reaches 1, so it shoots up and eases into the top. Decay and release fall exponentially, and their times are measured to −60 dB, so a release that says 2 s really is gone at 2 s. Each envelope can also take a linear contour or a swell, add a delay and a hold (DAHDSR), start from key <em>up</em> instead of key down, or cycle; those are the same formulas with different stage orders. Separately, each patch chooses Standard, Gentle or Gentlest envelope time scaling: all keep the same endpoints, while gentler choices spread longer times further across the knob.</p>
   </div>
   <figure>
     <div class="fig">
@@ -431,7 +431,7 @@
     <figcaption><b>Figure 10.</b> One envelope, drawn by the same formulas the firmware uses. Analog: the dashed curve is where the attack is heading, and cutting it off at 1 gives the punchy analog shape. Linear: every stage is a straight line that covers full scale in its time. Swell: the attack grows by a factor of 32 over its time, so it starts slowly and accelerates, like a bowed note.</figcaption>
   </figure>
   <div class="prose">
-    <p>Each time knob follows <code>t = min + (max − min) · (2<sup>12k</sup> − 1) / 4095</code> for a knob position k from 0 to 1. That puts the useful short times in the lower half of the knob instead of crushing them at the bottom: attack 0–10 s with 150 ms in the middle, decay and release 3 ms–20 s with 310 ms in the middle.</p>
+    <p>Standard is the original time scaling: <code>t = min + (max − min) · (2<sup>12k</sup> − 1) / 4095</code> for knob position k from 0 to 1. Gentle reduces the exponent span to 8, and Gentlest to 5. All three preserve the endpoints; at the middle, attack is about 154 ms, 588 ms or 1.50 s. The scale is shared by all four envelopes and stored in the patch; note-value timing is unaffected.</p>
     <p>One more measured detail: the voice VCAs stay silent until their control voltage reaches about 7–9 % of its range. If the envelope were sent straight through, every release tail would cut off early. So the firmware maps the envelope onto the range from 7 % to full, and gives a silent voice exactly zero.</p>
   </div>
 
@@ -747,7 +747,7 @@
 </div>
 
 <footer class="site">
-  PRO-8000, firmware for the Behringer PRO-800 · documentation for 0.11.3 · <a href="https://github.com/klaine/pro-8000">Source on GitHub</a> ·
+  PRO-8000, firmware for the Behringer PRO-800 · documentation for 0.11.4 · <a href="https://github.com/klaine/pro-8000">Source on GitHub</a> ·
   <a href="index.html">Home</a><a href="sound-design.html">Sound design →</a>
   <br>Wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Not affiliated with Behringer or Music Tribe.
 </footer>

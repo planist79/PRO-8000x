@@ -353,13 +353,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/pro800-0.11.3.syx --yes
+build/pro800 install build/pro800-0.11.4.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install pro800-0.11.3.syx --yes
+python tools/pro800.py install pro800-0.11.4.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.
