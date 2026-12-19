@@ -1,6 +1,6 @@
 # PRO-8000: user manual
 
-For PRO-8000 0.11.2, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+For PRO-8000 0.11.3, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
@@ -35,16 +35,16 @@ The stock sequencer and arpeggiator are gone; their buttons do other jobs now.
 |---|---|
 | Knobs | As printed, with a few changes. LFO FREQ / LFO AMOUNT edit LFO 1 or LFO 2. With Shift (Sync Source) held, the filter ADSR knobs edit Env 3, the amp ADSR knobs Env 4, and the other knobs secondary values (see Shift). |
 | FREQ A / FREQ B | Their tuning mode is per oscillator and layer; hold Seq 1 or Seq 2 while turning a FREQ knob, and the knob's quarter picks its mode, bottom to top: `SEnI` semitones, `OCt` octave, `FrEE` free, `FIHd` fixed. |
-| Waveform, Sync, PMOD and LFO routing buttons | As printed. Each press shows what the button now does for a second: an oscillator's three waves in fixed places, saw, tri, square (`A.St_` is A's saw and tri, `b.__q` B's square alone, `A.oFF` none); the others `SY` sync, `PA` / `PF` poly-mod to Freq A / Filter, `Fr` / `FL` / `PU` LFO routing, with `.on` or `.oF`. It shows what sounds: a loaded patch's setting until that button is pressed. Not over a menu, a save or MOD ASSIGN. |
+| Waveform, Sync, PMOD and LFO routing buttons | As printed. Each press shows what the button now does for a second: an oscillator's three waves in fixed places, saw, tri, square (`A.St_` is A's saw and tri, `b.__q` B's square alone, `A.oFF` none); the others `SY` sync, `PA` / `PF` poly-mod to Freq A / Filter, `Fr` / `FL` / `PU` LFO routing, with `.on` or `.oF`. After pressing a waveform switch, VALUE cycles that oscillator's eight combinations of saw, tri and square (including all off), wrapping around. It shows what sounds: a loaded patch's setting until that button is pressed. Not over a menu, a save or MOD ASSIGN. |
 | FINE | Oscillator B, ±100 cents, centre = in tune; the display shows cents. |
 | Keyboard-tracking switch | Keyboard tracking, as printed: off, half, full. A loaded patch's setting holds until you move the switch. |
 | Sync Source | **Shift**: hold it, or press it twice quickly to latch it (LED on; twice again to release). |
 | Sync Clock | The clock: tap the tempo (its LED blinks on the beat of whichever clock is in use, unless turned off in the system menu), hold it to restart the bar, Shift + press to cycle the clock source. Right after a tap, while `tAP` or the tempo shows, VALUE sets the tempo a BPM at a time (Shift: ten). |
 | LFO Shape button | Steps to the next shape at every press: `trI`, `PULS`, `SA.UP`, `SA.dn`, `SInE`, `S-H`, `drFt`, `StEP`, `nOIS`. |
-| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a switch VALUE toggles its on/off state; keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
+| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a waveform switch it cycles that oscillator's wave combinations; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
 | Seq 1 / Seq 2 | Choose the layer the knobs edit (LED); hold one while turning FREQ A or B to change that oscillator's tuning mode. |
 | Arp Up-Dn | Choose LFO 1 or LFO 2 for the LFO knobs, the shape button and the LFO routing buttons (LED lit = LFO 2). |
-| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). The knob travels span all choices; the three knobs do not change their usual sound parameters while editing. Short press returns to the list; hold exits. |
+| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). The knob travels span all choices; the three knobs do not change their usual sound parameters while editing. Changes are previewed until a short press accepts and returns to the list; PRESET cancels, and hold exits. |
 | Preset | Preset mode (a patch loaded) ↔ manual mode (the panel is live). |
 | Rec | Save (blinks, choose the slot, Rec again). Hold Rec and press Seq 1: record sequence steps from MIDI (`rSEq`, see Sequencer). |
 | Perf | Hold it (0.6 s) to load the init sound: one sawtooth, filter open, velocity on the volume and the cutoff, or your own init patch (see Settings menu → System menu). A tap only shows `HoLd`. |
@@ -860,9 +860,12 @@ Shift + FIL ENV AMT turn them (see Shift): the same routes as here.
 
 **Browse:** hold Arp Assign for half a second (LED steady). Turn VALUE to step through the edit layer's routes by
 number, `nod1` to `nod9`, then `no10` to `no16` (n stands in for m on the display). When VALUE rests, the route
-shown cycles through its number, source, destination and depth. A short press opens the route shown for editing;
-holding Arp Assign again leaves, back to the patch number. If the layer has no routes (the init sound has two, so
-there a hold browses them), the hold starts MOD ASSIGN (`SrC`) as a press does.
+shown cycles through its number, source, destination and depth, each for 2 seconds. A short press opens the route shown for editing;
+PMOD FIL ENV selects its source, PMOD OSC B its destination, and NOISE its depth. The changes preview in the display;
+a short press accepts them and returns to the list, while PRESET cancels the edits and returns to the preset view.
+Zero-depth routes remain available while browsing or editing; their five-second removal timer resumes when MOD ASSIGN closes.
+Holding Arp Assign leaves MOD ASSIGN. If the layer has no routes (the init sound has two, so there a hold browses them),
+the hold starts MOD ASSIGN (`SrC`) as a press does.
 
 Touching a destination shows its current depth. Seq 1 / Seq 2 and Arp Up-Dn still work while assigning.
 

@@ -1794,12 +1794,12 @@ class InitRoutes(PanelTest):
                 self.s.let_go("ASSIGN")
                 self.assertShows("nod1", "a hold browses: there are routes")
                 self.s.history()
-                self.s.ms(800 + 600 * 4)
+                self.s.ms(800 + 2000 * 4)
                 self.assertSaw(["VEL", "VCA", "  70"])
                 self.s.turn(1)
                 self.assertShows("nod2")
                 self.s.history()
-                self.s.ms(800 + 600 * 4)
+                self.s.ms(800 + 2000 * 4)
                 self.assertSaw(["VEL", "CUt", "  20"])
                 self.s.turn(1)
                 self.assertShows("nod1", "two routes: round to the first")
@@ -2281,6 +2281,20 @@ class ValueNudge(PanelTest):
         self.s.press("PRESET")
         self.assertShows("PAnL")
         self.assertFalse(self.s.led("PRESET"))
+
+    def test_preset_after_a_knob_turn_with_stay_returns_to_patch_number(self):
+        self.s.setting("display-hold", 1)
+        self.s.press("REC", "3", "REC")
+        self.s.ms(1100)
+        self.touch("CUTOFF", 0.3)
+        self.s.ms(10000)
+        self.assertNotEqual(self.s.shows(), "P  3")
+
+        self.s.press("PRESET")
+        self.assertShows("P  3")
+        self.assertTrue(self.s.led("PRESET"))
+        self.s.press("PRESET")
+        self.assertShows("PAnL")
 
     def test_preset_after_a_value_nudge_with_stay_returns_to_patch_number(self):
         self.s.setting("display-hold", 1)
@@ -3007,6 +3021,26 @@ class SwitchNames(PanelTest):
         self.assertShows("b._tQ")
         self.s.ms(1100)
         self.assertShows("P  1")
+
+    def test_value_cycles_every_wave_combination_for_both_oscillators(self):
+        names = ("oFF", "S__", "_t_", "St_", "__Q", "S_Q", "_tQ", "StQ")
+        for osc, switches in (
+            ("A", ("A_SAW", "A_TRI", "A_SQUARE")),
+            ("b", ("B_SAW", "B_TRI", "B_SQUARE")),
+        ):
+            with self.subTest(oscillator=osc):
+                if osc == "A":
+                    self.s.switch("A_TRI")  # init has saw on, so start at combination 3
+                    initial = 3
+                else:
+                    self.s.switch("B_SAW")  # start at combination 1
+                    initial = 1
+                for step in range(8):
+                    combination = (initial + step) % 8
+                    self.assertShows(f"{osc}.{names[combination]}")
+                    state = self.s.buttons()
+                    self.assertEqual(sum(state[SWITCH[name]] << i for i, name in enumerate(switches)), combination)
+                    self.s.turn(1)
 
     def test_the_other_buttons_say_on_or_off(self):
         for button, name in (("SYNC", "SY"), ("PMOD_FREQ_A", "PA"), ("PMOD_FILTER", "PF"), ("LFO_FREQ", "Fr"),
@@ -5055,6 +5089,7 @@ class Browse(PanelTest):
         for dest in (3, 13, 15):
             self.s.request(0x56, 0, 4, dest, 0, 99 + 20)
         self.assertEqual(len(self.s.routes()), 3)
+        self.original_routes = self.s.routes()
 
     def test_hold_opens_with_a_steady_led(self):
         self.s.hold("ASSIGN")
@@ -5080,8 +5115,28 @@ class Browse(PanelTest):
         self.s.let_go("ASSIGN")
         self.s.turn(1)
         self.s.history()
-        self.s.ms(800 + 600 * 4)
+        self.s.ms(800 + 2000 * 4)
         self.assertSaw(["VEL", "rES", "  20"])
+
+    def test_route_browser_keeps_each_frame_for_two_seconds(self):
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        for _ in range(3000):
+            if self.s.shows().strip() == "VEL":
+                break
+            self.s.ms(1)
+        else:
+            self.fail("the source frame did not appear")
+        self.assertShows("VEL")
+        self.s.ms(1999)
+        self.assertShows("VEL")
+        self.s.ms(1)
+        self.assertShows("CUT")
+        self.s.ms(2000)
+        self.assertShows("  20")
+        self.s.ms(2000)
+        self.assertShows("nod1")
 
     def test_at_rest_a_depth_in_tenths_shows_its_point(self):
         t = 535 + 990
@@ -5091,7 +5146,7 @@ class Browse(PanelTest):
         self.s.let_go("ASSIGN")
         self.s.turn(1)
         self.s.history()
-        self.s.ms(800 + 600 * 4)
+        self.s.ms(800 + 2000 * 4)
         self.assertSaw(["VEL", "rES", " 53.5"])
 
     def test_hold_again_leaves(self):
@@ -5133,34 +5188,56 @@ class Browse(PanelTest):
         self.s.pot("PMOD_OSC_B", 0.92)   # destination-order index 45: Morph
         self.s.pot("NOISE", 0.0)
         negative = (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), -99)
-        self.assertIn(negative, self.s.routes())
+        self.assertEqual(self.s.routes(), self.original_routes,
+                         "the edit is only a preview until it is accepted")
+        self.assertShows(" -99")
         self.s.pot("NOISE", 0.75)
         route = (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 49)
-        self.assertIn(route, self.s.routes())
+        self.assertShows("  49")
         self.s.pot("NOISE", 1.0)
-        self.assertIn((route[0], route[1], 99), self.s.routes())
-        self.assertNotIn((pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("cutoff"), 20), self.s.routes())
+        self.assertShows("  99")
         self.assertEqual(self.s.params()["noise"], noise, "the NOISE knob is reserved while editing")
         self.s.press("ASSIGN")
+        self.assertEqual(self.s.routes(), [
+            (pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 99),
+            *self.original_routes[1:],
+        ])
+        self.assertIn((route[0], route[1], 99), self.s.routes())
+        self.assertNotIn((pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("cutoff"), 20), self.s.routes())
         self.assertShows("nod1", "the edited route remains selected")
         self.s.hold("ASSIGN")
         self.s.ms(650)
         self.s.let_go("ASSIGN")
         self.assertShows("P  1")
 
-    def test_direct_knobs_can_reassign_a_route_while_its_depth_is_zero(self):
+    def test_preset_cancels_route_edits_without_changing_the_existing_route(self):
         self.s.hold("ASSIGN")
         self.s.ms(650)
         self.s.let_go("ASSIGN")
         self.s.press("ASSIGN")
         self.s.pot("PMOD_FIL_ENV", 0.12)
-        self.s.pot("NOISE", 0.6)
         self.s.pot("NOISE", 0.5)
-        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("cutoff"), 0), self.s.routes())
         self.s.pot("PMOD_OSC_B", 0.92)
-        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 0), self.s.routes())
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.s.press("PRESET")
+        self.assertShows("P  1")
+        self.assertTrue(self.s.led("PRESET"))
+        self.assertEqual(self.s.routes(), self.original_routes)
+
+    def test_route_edit_display_stays_on_the_last_selected_field(self):
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("PMOD_FIL_ENV", 0.12)
+        self.s.ms(1500)
+        self.assertShows("L2.U")
+        self.s.pot("PMOD_OSC_B", 0.92)
+        self.s.ms(1500)
+        self.assertShows("norP")
         self.s.pot("NOISE", 0.75)
-        self.assertIn((pro800.SOURCE_NAMES.index("lfo2-uni"), pro800.DEST_NAMES.index("morph"), 49), self.s.routes())
+        self.s.ms(1500)
+        self.assertShows("  49")
 
 
 class StepRecording(PanelTest):
@@ -12904,17 +12981,17 @@ class RouteHold(PanelTest):
         self.s.turn(1)
         self.assertShows("nod2")
         self.s.history()
-        self.s.ms(800 + 3 * 600)
+        self.s.ms(800 + 3 * 2000)
         self.assertSaw(["FEnV", "CUt", "   0"])
-        self.s.rest()  # it went while its row was shown: the list ends a row sooner
+        self.assertIn((2, CUTOFF, 0), self.s.routes(), "a zero-depth row stays available while browsing")
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.s.rest()  # once the list closes, the zero-depth route's five-second hold resumes
+        self.assertEqual(len(self.s.routes()), 1)
+        self.browse()
+        self.assertShows("nod1", "only the route left after the zero-depth hold")
         self.s.history()
-        self.s.ms(3 * 600)
-        self.assertEqual({t for _, t in self.s.history()} - {readable(segments_of(x)) for x in ("nod1", "LFO1", "VCA", "   5")}, set(), "only the one left")
-        self.s.turn(1)
-        self.assertShows("nod1", "round to itself")
-        self.s.press("ASSIGN")
-        self.assertShows("VCA", "and it edits the one left")
-        self.s.press("ASSIGN")
 
     def test_browsing_when_the_last_one_goes(self):
         self.s.no_routes()
@@ -12922,16 +12999,12 @@ class RouteHold(PanelTest):
         self.route(0, 1, VCA)
         self.browse()
         self.s.rest()
-        self.assertShows("nonE")
-        self.s.turn(1)
-        self.assertShows("nonE")
-        self.s.turn(-1)
-        self.assertShows("nonE")
-        self.s.press("ASSIGN")
-        self.assertShows("nonE", "nothing to edit")
+        self.assertEqual(len(self.s.routes()), 1, "browsing keeps a zero-depth route available")
         self.s.hold("ASSIGN")
         self.s.ms(650)
         self.s.let_go("ASSIGN")
+        self.s.rest()
+        self.assertEqual(self.s.routes(), [], "the zero-depth route expires after browsing ends")
         self.assertShows("P  1")
 
     def test_mod_assign_at_0_when_it_goes_shows_0_and_a_turn_brings_it_back_unmarked(self):
