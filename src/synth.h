@@ -201,6 +201,9 @@ void synth_set_env_curve(int layer, int bits);
 enum { ENV_TIME_SCALE_STANDARD, ENV_TIME_SCALE_GENTLE, ENV_TIME_SCALE_GENTLEST, ENV_TIME_SCALE_COUNT };
 int synth_env_time_scale(void);
 void synth_set_env_time_scale(int scale);
+// Patch-wide deterministic pitch offsets by physical voice and oscillator: 0 preserves calibrated tuning, 0-99.
+int synth_osc_variation(void);
+void synth_set_osc_variation(int amount);
 
 // Synced cycling per envelope (0 amp, 1 filter, 2 Env 3, 3 Env 4): 0 free, else an LFO clock division + 1. Synced,
 // the cycle lasts that division and the four knobs share it out.

@@ -1,6 +1,6 @@
 # PRO-8000: user manual
 
-For PRO-8000 0.11.4, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+For PRO-8000 0.11.5, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
@@ -296,6 +296,7 @@ from 48), for controller templates made for it; set CC A off 11 to have its Freq
 | 121 | `env-hold env4` | Env 4 hold (per layer) | 0 to 99 | `Ho.4` |
 | 122 | `edit-layer` | The layer the panel edits (the panel) | 0 1, 1 2 | `Ed.Lr` |
 | 123 | `lfo-select` | The LFO the panel edits (the panel) | 0 1, 1 2 | `L.SEL` |
+| 124 | `osc-variation` | Oscillator variation (the patch) | 0 to 99 | `oVAr` |
 
 <!-- END PARAMS -->
 
@@ -395,6 +396,9 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   value is clearly past (a slow LFO doesn't flutter there). Notes past the MIDI range fold back by octaves.
 - **Drift** (Settings key 0 `drFt`, 0-99): each voice's pitch (up to 15 cents) and cutoff (up to a semitone) wander
   slowly at random, so stacked notes and unison breathe like an old poly.
+- **Oscillator variation** (web page, per patch, 0-99): adds a fixed, repeatable pitch offset to each voice's two
+  oscillators, up to 4 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
+  not wander.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
 - **Scale** (web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO

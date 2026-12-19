@@ -110,6 +110,11 @@
 #define DRIFT_PITCH_SEMITONES 0.15f // at a drift of 99
 #define DRIFT_CUTOFF_SEMITONES 1.0f
 
+// Fixed offsets in tenths of a cent. Each oscillator's voice profile averages to zero; full variation is at most 4 cents.
+static const int8_t osc_variation_tenths_cent[VOICE_COUNT][2] = {
+    {-32, 12}, {18, -38}, {40, -18}, {-8, 32}, {24, -40}, {-40, 8}, {8, 28}, {-10, 16},
+};
+
 #define LAYERS 2
 
 typedef enum { ENV_IDLE, ENV_ATTACK, ENV_DECAY, ENV_RELEASE, ENV_HOLD, ENV_REST, ENV_DELAY } env_stage_t;
@@ -230,6 +235,7 @@ static uint8_t env_sync[LAYERS][4];  // amp, filter, Env 3, Env 4: 0 free, else 
 static uint8_t env_trigger[LAYERS], env_dahdsr[LAYERS]; // a bit per envelope
 static uint8_t env_curve[LAYERS];                       // 2 bits per envelope, ENV_CURVE_*
 static uint8_t env_time_scale;                          // one patch-wide mapping for all envelope time knobs
+static uint8_t osc_variation;                            // 0-99, patch-wide amount for fixed oscillator offsets
 static uint8_t env_delay[LAYERS][4], env_hold[LAYERS][4]; // 0-99
 static uint8_t env_count[LAYERS][4];                      // cycles, 0 = endless
 static uint8_t env_tempo[LAYERS];                         // a bit per envelope: stage times in note values
@@ -552,6 +558,9 @@ void synth_set_env_time_scale(int scale)
 {
     env_time_scale = (uint8_t)(scale >= 0 && scale < ENV_TIME_SCALE_COUNT ? scale : ENV_TIME_SCALE_STANDARD);
 }
+
+int synth_osc_variation(void) { return osc_variation; }
+void synth_set_osc_variation(int amount) { osc_variation = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
 
 int synth_lfo2_dests(int layer) { return lfo2_dests[layer]; }
 
@@ -1071,6 +1080,7 @@ void synth_apply_patch(const patch_t *patch)
         }
     }
     synth_set_env_time_scale(patch->env_time_scale);
+    synth_set_osc_variation(patch->osc_variation);
     for (int i = 0; i < PARAM_COUNT; i++) {
         latched[i] = i == POT_MASTER_VOL && (latched[i] || !pots_primed); // M VOL: where its knob is, unless Shift took it
         pickup_side[i] = 0;
@@ -1179,6 +1189,7 @@ void synth_capture_patch(patch_t *patch)
         }
     }
     patch->env_time_scale = env_time_scale;
+    patch->osc_variation = osc_variation;
     patch->switches = 0;
     for (int s = 0; s < SWITCH_COUNT; s++)
         if ((s <= SWITCH_UNISON || s == SWITCH_SYNC) && sw((switch_t)s)) // the latching buttons only
@@ -3172,6 +3183,11 @@ static void voice_slow(int v, float dt)
         x->pitch_base = x->pitch + bent + spread + x->drift[0] * drift * DRIFT_PITCH_SEMITONES;
         x->pitch_a = q->coarse_a + mod[DEST_PITCH_A] * MOD_PITCH_SEMITONES;
         x->pitch_b = q->coarse_b + q->fine_b + mod[DEST_PITCH_B] * MOD_PITCH_SEMITONES;
+        if (osc_variation) {
+            float amount = (float)osc_variation / 99000.0f;
+            x->pitch_a += osc_variation_tenths_cent[v][0] * amount;
+            x->pitch_b += osc_variation_tenths_cent[v][1] * amount;
+        }
         x->cutoff_rest = q->cutoff + keytrack_amount * (x->pitch - 60.0f) + mod[DEST_CUTOFF] * MOD_CUTOFF_SEMITONES
                        + x->drift[1] * drift * DRIFT_CUTOFF_SEMITONES;
         x->cutoff_env = (q->env_amount + mod[DEST_FIL_ENV_AMT]) * FILTER_ENV_SEMITONES;

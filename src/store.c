@@ -26,7 +26,8 @@
 //   350 1 if a sequence's keys restart the LFOs, 0 its steps (0.9.3), 351 both-layers routes[2] (u16, bit r: route r plays
 //       on the other layer too; 0.9.3), 355 unison voices (2-8, 0 = 8; 0.9.5), 356 route Vias[2][16] (u16, mod.h; 0.9.5), 420 route depths' tenths[2][16] (int8, mod.h; 0.9.5), 452 arp range, 453 arp extension, 454 arp chaos (seq.h; 0.9.5), 455 chords[2][8] (per layer
 //       up to 7 intervals, 0 ending them, and a flags byte; synth.h; 0.10.0), 471 glide mode (0 rate, 1 time), 472
-//       envelope time scale (0 standard, 1 gentle, 2 gentlest; 0.11.4), 473-507 reserved
+//       envelope time scale (0 standard, 1 gentle, 2 gentlest; 0.11.4), oscillator variation (0-99; 0.11.5),
+//       474-507 reserved
 //   508 checksum (u32) over 0-507
 //   512 "P8S2", 516 length, lanes, division, bpm, flags (bits 5-6: chord lanes, 0.9.3), swing, smooth, arp, then from 524 each step's note,
 //       velocity, gate, extra (length × 4 bytes) and each lane's values (length bytes each); 764 checksum over
@@ -99,7 +100,8 @@
 #define OFF_ROUTE_FINE 420 // 420-451
 #define OFF_CHORD 455      // 455-470
 #define OFF_ENV_TIME_SCALE 472 // 0 standard, 1 gentle, 2 gentlest; 0 in older patches
-#define OFF_RESERVED 473       // 473-507: free (35 B), written 0
+#define OFF_OSC_VARIATION 473  // patch-wide oscillator offsets, 0 = calibrated tuning unchanged
+#define OFF_RESERVED 474       // 474-507: free (34 B), written 0
 #define OFF_CHECKSUM 508
 #define SEQ_OFF 512
 #define SEQ_HEADER 4
@@ -455,6 +457,7 @@ int store_load_patch(int n, patch_t *patch)
     patch->arp_chaos = b[OFF_ARP_CHAOS];
     patch->glide_mode = b[OFF_GLIDE_MODE];
     patch->env_time_scale = b[OFF_ENV_TIME_SCALE];
+    patch->osc_variation = b[OFF_OSC_VARIATION];
     for (int l = 0; l < 2; l++)
         for (int i = 0; i < CHORD_BYTES; i++)
             patch->chord[l][i] = b[OFF_CHORD + CHORD_BYTES * l + i];
@@ -537,6 +540,7 @@ int store_save_patch(int n, const patch_t *patch)
     b[OFF_ARP_CHAOS] = patch->arp_chaos;
     b[OFF_GLIDE_MODE] = patch->glide_mode;
     b[OFF_ENV_TIME_SCALE] = patch->env_time_scale;
+    b[OFF_OSC_VARIATION] = patch->osc_variation;
     for (int l = 0; l < 2; l++)
         for (int i = 0; i < CHORD_BYTES; i++)
             b[OFF_CHORD + CHORD_BYTES * l + i] = patch->chord[l][i];
@@ -597,7 +601,8 @@ int store_save_patch(int n, const patch_t *patch)
     _Static_assert(OFF_ROUTE_FINE + 2 * ROUTES <= OFF_ARP_RANGE, "route tenths overflow");
     _Static_assert(OFF_ARP_RANGE + 1 <= OFF_ARP_EXTEND && OFF_ARP_EXTEND + 1 <= OFF_ARP_CHAOS, "arp overflow");
     _Static_assert(OFF_ARP_CHAOS + 1 <= OFF_CHORD && OFF_CHORD + 2 * CHORD_BYTES <= OFF_GLIDE_MODE, "chords overflow");
-    _Static_assert(OFF_ENV_TIME_SCALE + 1 <= OFF_RESERVED, "envelope time scale overflow");
+    _Static_assert(OFF_ENV_TIME_SCALE + 1 == OFF_OSC_VARIATION && OFF_OSC_VARIATION + 1 == OFF_RESERVED,
+                   "patch-wide settings overlap");
     _Static_assert(OFF_RESERVED <= OFF_CHECKSUM, "reserved bytes overlap");
     _Static_assert(SEQ_OFF + SEQ_SIZE == RECORD_SIZE && SEQ_DATA + SEQ_BYTES <= SEQ_CHECKSUM, "record size");
     put32(b + OFF_CHECKSUM, checksum(b, OFF_CHECKSUM));

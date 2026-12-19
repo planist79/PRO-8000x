@@ -339,13 +339,13 @@ class SwiftParity(unittest.TestCase):
         self.assertEqual(names, pro800.SETTING_NAMES)
 
     def test_setting_names(self):
-        self.assertEqual(len(pro800.SETTING_NAMES), 111)
+        self.assertEqual(len(pro800.SETTING_NAMES), 112)
         self.assertEqual(pro800.SETTING_NAMES.index("midi-channel"), 77)
         self.assertEqual(pro800.SETTING_NAMES.index("env-count 2 env4"), 74)
         self.assertEqual(pro800.SETTING_NAMES.index("lfo-restart"), 86)
         self.assertEqual(pro800.SETTING_NAMES[91:], ["unison-voices", "arp-range", "arp-extend", "arp-chaos", "init-patch",
                                                      "midi-socket", "notes-out", "out-channel", "clock-out", "knob-cc", "cc-out-a",
-                                                     "cc-out-b", "pc-out", "display-hold", "beat-led", "env-scale",
+                                                     "cc-out-b", "pc-out", "display-hold", "beat-led", "env-scale", "osc-variation",
                                                      "env-select", "preset-mode", "patch", "morph"])
 
     def test_envelope_time_scale_setting(self):
@@ -356,6 +356,19 @@ class SwiftParity(unittest.TestCase):
                 synth.settings = [0] * len(pro800.SETTING_NAMES)
                 run(synth, "set", "env-scale", value)
                 self.assertEqual(synth.sent, [request_bytes(*expected)])
+
+    def test_oscillator_variation_setting(self):
+        for value in ("0", "57", "99"):
+            with self.subTest(value=value):
+                synth = FakeSynth()
+                synth.settings = [0] * len(pro800.SETTING_NAMES)
+                run(synth, "set", "osc-variation", value)
+                self.assertEqual(synth.sent, [request_bytes(0x7D, 107, 0, int(value))])
+        synth = FakeSynth()
+        synth.settings = [0] * len(pro800.SETTING_NAMES)
+        _, code = run(synth, "set", "osc-variation", "100")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(synth.sent, [])
 
     def test_lfo_note_times_read_the_same(self):
         """Swift can't run here: the same formula, version and condition as pro800.py's, read off the source."""
@@ -486,6 +499,13 @@ class ReadOnly(unittest.TestCase):
         out, code = run(self.synth, "settings")
         self.assertEqual(code, 0)
         self.assertIn("env-scale            gentlest\n", out)
+
+    def test_settings_shows_oscillator_variation(self):
+        self.synth.settings = [0] * len(pro800.SETTING_NAMES)
+        self.synth.settings[pro800.SETTING_NAMES.index("osc-variation")] = 73
+        out, code = run(self.synth, "settings")
+        self.assertEqual(code, 0)
+        self.assertIn("osc-variation        73% (up to ±4 cents)\n", out)
 
     def test_settings_of_0_10_0_with_the_init_patch(self):
         self.synth.settings = [0] * 100

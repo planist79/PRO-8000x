@@ -130,6 +130,7 @@ const JSON_SETTINGS = [
     ...[1, 2].map(m => [`macro ${l} ${m}`, `macro${l}${m}`, { dec: v => v - 99, enc: (x, k) => jInt(-99, 99).enc(x, k) + 99 }]),
   ]),
   ["env-scale", "envScale", jOne(["standard", "gentle", "gentlest"])],
+  ["osc-variation", "oscVariation", jInt(0, 99)],
   ["bend", "bend", jInt(1, 12)], ["detune", "detune", jInt(0, 100)], ["unison-voices", "unisonVoices", jInt(2, 8)], ["drift", "drift", jInt(0, 99)],
   ["scale", "scale", jOne(["off", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harmonic-minor",
     "pentatonic-major", "pentatonic-minor", "blues", "whole-tone", "chromatic"])],

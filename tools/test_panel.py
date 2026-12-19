@@ -101,6 +101,7 @@ SWITCH = {n: i for i, n in enumerate(["A_SAW", "A_TRI", "A_SQUARE", "B_SAW", "B_
                                       "PMOD_FILTER", "UNISON", "KEYTRACK_HALF", "KEYTRACK_FULL", "SYNC"])}
 BUTTON = {str(i): i for i in range(10)}
 BUTTON.update({n: 10 + i for i, n in enumerate(["PRESET", "PERF", "SETTINGS", "TUNE", "SHIFT", "CLOCK", "REC", "SEQ1", "SEQ2", "ARP_UP", "ASSIGN"])})
+CV_OSC_A1, CV_OSC_B1 = 0, 8
 CV_AMP1, CV_FIL1, CV_NOISE, CV_PW_A = 24, 16, 36, 38
 VELOCITY, VCA, CUTOFF = pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("vca"), pro800.DEST_NAMES.index("cutoff")
 INIT_ROUTES = [(VELOCITY, VCA, 70), (VELOCITY, CUTOFF, 20)]  # src/main.c, init_patch(); MANUAL, the mod matrix
@@ -3217,7 +3218,7 @@ class HostShowsAParameter(PanelTest):
 
     def test_out_of_range_does_nothing(self):
         self.s.request(0x6B, 3, 0)
-        self.s.request(0x6B, 1, 124)  # no such parameter (tools/params.json)
+        self.s.request(0x6B, 1, 125)  # no such parameter (tools/params.json)
         self.s.ms(100)
         self.assertShows("P  1")
 
@@ -3758,7 +3759,7 @@ class Nrpn(PanelTest):
         self.assertEqual(self.s.settings()["layers"], before, "an RPN deselects it")
         knobs = self.s.reply(0x53, 0)
         self.nrpn(20, 50)  # master volume: the panel's alone
-        self.nrpn(124, 50)
+        self.nrpn(125, 50)
         self.assertEqual(self.s.reply(0x53, 0), knobs, "neither an id left out nor one past the list sets anything")
 
     def test_increment_and_decrement(self):
@@ -3787,9 +3788,13 @@ class Nrpn(PanelTest):
         self.s.ms(500)
         self.assertShows("  60")
         self.s.ms(1600)
-        self.s.request(0x6B, 1, 124)
+        self.s.request(0x6B, 1, 125)
         self.s.ms(60)
         self.assertShows("P  1", "no such parameter")
+
+    def test_oscillator_variation_parameter(self):
+        self.nrpn("osc-variation", 57)
+        self.assertEqual(self.s.settings()["osc-variation"], 57)
 
     def test_not_over_a_menu(self):
         self.s.press("SETTINGS")
@@ -3892,7 +3897,7 @@ class CcMap(PanelTest):
         for cc in (0, 1, 6, 32, 38, 64, 96, 101, 120, 127):
             with self.subTest(cc=cc):
                 self.assertFalse(self.set(cc, "cutoff"))
-        self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 124, 0), "no such parameter")
+        self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 125, 0), "no such parameter")
         self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 24, 8), "no such nibble")
 
     def test_cc_a_comes_first(self):
@@ -6153,6 +6158,39 @@ class MoreNames(PanelTest):
                 self.assertSaw([name])
                 self.s.press("ASSIGN")
                 self.s.ms(100)
+
+
+class OscillatorVariation(PanelTest):
+    def pitch_cvs(self):
+        voice = self.s.gated()[0]
+        cvs = self.s.cvs()
+        return cvs[CV_OSC_A1 + voice], cvs[CV_OSC_B1 + voice]
+
+    def test_zero_is_unchanged_and_nonzero_offsets_are_deterministic(self):
+        self.s.setting("drift", 0)
+        self.s.note(60)
+        self.s.ms(20)
+        standard = self.pitch_cvs()
+
+        self.s.setting("osc-variation", 99)
+        self.s.ms(10)
+        varied = self.pitch_cvs()
+        self.assertNotEqual(varied[0], standard[0])
+        self.assertNotEqual(varied[1], standard[1])
+
+        self.s.setting("osc-variation", 0)
+        self.s.ms(10)
+        self.assertEqual(self.pitch_cvs(), standard)
+        self.s.setting("osc-variation", 99)
+        self.s.ms(10)
+        self.assertEqual(self.pitch_cvs(), varied)
+
+    def test_amount_is_saved_with_the_patch(self):
+        self.s.setting("osc-variation", 73)
+        self.s.request(0x5D, 0, 127)  # save the simulator's test patch in P128
+        self.s.setting("osc-variation", 0)
+        self.s.request(0x5C, 0, 127)
+        self.assertEqual(self.s.settings()["osc-variation"], 73)
 
 
 class EnvelopeTimes(PanelTest):
@@ -10850,6 +10888,16 @@ class WebSmallThings(unittest.TestCase):
         self.assertEqual(out["oldWarning"], ["\"env-scale\": this firmware hasn't got it"])
         self.assertIn("standard gentle gentlest", out["bad"])
 
+    def test_oscillator_variation_in_the_preset_format(self):
+        out = run_node(source("tools", "web", "sound-plan.js") + NODE_DRIVER % """
+        const preset = { settings: { "osc-variation": 57 } };
+        const plan = planSound(preset, () => true);
+        const old = planSound(preset, name => name !== "oscVariation");
+        report({ setting: plan.messages.find(m => m[0] === 0x7D && m[1] === 107), warnings: old.warnings });
+        """)
+        self.assertEqual(out["setting"], [0x7D, 107, 0, 57])
+        self.assertEqual(out["warnings"], ["\"osc-variation\": this firmware hasn't got it"])
+
     def test_an_import_reads_the_map_first(self):
         """The page's Import diffs against the map as the synth has it now, not one it read earlier."""
         page = source("tools", "web", "index.html")
@@ -13637,6 +13685,13 @@ class PresetBundle(unittest.TestCase):
         for value in ("linear", 3):
             with self.subTest(value=value), self.assertRaises(plan.Bad):
                 plan.setting_line("env-scale", value)
+
+    def test_preset_plan_accepts_only_oscillator_variation_amounts(self):
+        plan = load_plan_py()
+        self.assertEqual(plan.setting_line("osc-variation", 57), "set osc-variation 57")
+        for value in (-1, 100):
+            with self.subTest(value=value), self.assertRaises(plan.Bad):
+                plan.setting_line("osc-variation", value)
 
     def test_a_bad_one_fails(self):
         for bad, says in (({"slot": 0, "name": "x"}, "slot"), ({"slot": 129, "name": "x"}, "slot"), ({"slot": "1", "name": "x"}, "slot"), ({"slot": True, "name": "x"}, "slot"),

@@ -76,7 +76,8 @@ The user manual is [MANUAL.md](MANUAL.md).
   swing, clock sync), with up to four automation lanes as mod sources; edited on the web page, with a piano roll.
   Steps can play chords of up to three notes, and each note can hold on its own, so a long bass runs under short notes.
 - **Expression and play:** per-voice poly aftertouch, mono / legato / poly per layer with note priority, a sustain
-  pedal, a MIDI CC for every knob, program change, analog-style drift, scale quantize, and patch morph (any mod
+  pedal, a MIDI CC for every knob, program change, analog-style drift, fixed patch-adjustable oscillator variation,
+  scale quantize, and patch morph (any mod
   source fades every knob towards another patch). The sequencer has probability, ratchets and an arpeggiator.
   - Chord memory, per layer: hold a chord and turn Unison on, and every key plays it; the Chord voicing destination
     walks it through its inversions.
@@ -353,13 +354,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/pro800-0.11.4.syx --yes
+build/pro800 install build/pro800-0.11.5.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install pro800-0.11.4.syx --yes
+python tools/pro800.py install pro800-0.11.5.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

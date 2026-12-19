@@ -150,7 +150,7 @@
 
 // PRO-800 SysEx: F0 00 20 32 00 01 24 00 <data> F7
 static const uint8_t sysex_header[] = {0xF0, 0x00, 0x20, 0x32, 0x00, 0x01, 0x24, 0x00};
-#define SYSEX_MAX 233 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
+#define SYSEX_MAX 235 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
 
 static volatile uint32_t ms_ticks;
 static int direct_mode;
@@ -2920,13 +2920,14 @@ typedef enum {
     SET_MIDI_SOCKET, SET_NOTES_OUT, SET_OUT_CHANNEL, SET_CLOCK_OUT, SET_KNOB_CC, SET_CC_OUT_A, SET_CC_OUT_B, SET_PC_OUT,
     // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 until something else
     // shows, 2-20 seconds; #61) and the Sync Clock LED off the beat (1; #53). The read-only ones move up by two
-    SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE,
+    SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE, SET_OSC_VARIATION,
     SET_WRITABLE,                                       // read-only from here
     SET_ENV_SELECT = SET_WRITABLE, SET_PRESET_MODE, SET_CURRENT_PATCH, SET_MORPH, SET_COUNT // morph: set with 44
 } host_setting_t;
 _Static_assert(8 + 2 + 2 * SET_COUNT + 1 <= SYSEX_MAX, "the settings reply fits");
 _Static_assert(SET_INIT_PATCH == 95, "the tools and the page number the settings: 95 is init-patch (NOTES, the 0.10.0 plan)");
 _Static_assert(SET_ENV_SCALE == 106, "the tools and the page number the patch's envelope time scale");
+_Static_assert(SET_OSC_VARIATION == 107, "the tools and the page number patch oscillator variation");
 
 _Static_assert(SET_MIDI_SOCKET == SET_OUT_FIRST && SET_PC_OUT == SET_OUT_FIRST + 7, "key 8's pages name these ids");
 #include "params.h" // after the SET_* ids, which its table names
@@ -2993,6 +2994,7 @@ static int host_setting_get(int id)
     case SET_DISPLAY_HOLD: return store_midi_out(STORE_DISPLAY_HOLD);
     case SET_QUIET_BEAT: return store_midi_out(STORE_PANEL_FLAGS) & 1;
     case SET_ENV_SCALE: return synth_env_time_scale();
+    case SET_OSC_VARIATION: return synth_osc_variation();
     case SET_MORPH: return synth_morph_target();
     case SET_ENV_SELECT: return synth_env_select();
     case SET_PRESET_MODE: return preset_mode;
@@ -3021,6 +3023,7 @@ static int host_setting_set(int id, int value)
         [SET_INIT_PATCH] = PATCH_COUNT + 1, [SET_MIDI_SOCKET] = 3, [SET_NOTES_OUT] = 3, [SET_OUT_CHANNEL] = 17,
         [SET_CLOCK_OUT] = 2, [SET_KNOB_CC] = 2, [SET_CC_OUT_A] = 128, [SET_CC_OUT_B] = 128, [SET_PC_OUT] = 2,
         [SET_DISPLAY_HOLD] = 21, [SET_QUIET_BEAT] = 2, [SET_ENV_SCALE] = ENV_TIME_SCALE_COUNT,
+        [SET_OSC_VARIATION] = 100,
     };
     if (id < 0 || id >= SET_WRITABLE || value < 0 || value >= counts[id] || (id == SET_UNISON_VOICES && value < 2))
         return 0;
@@ -3131,6 +3134,7 @@ static int host_setting_set(int id, int value)
     case SET_DISPLAY_HOLD: store_set_midi_out(STORE_DISPLAY_HOLD, value); break;
     case SET_QUIET_BEAT: store_set_midi_out(STORE_PANEL_FLAGS, value); break;
     case SET_ENV_SCALE: synth_set_env_time_scale(value); break;
+    case SET_OSC_VARIATION: synth_set_osc_variation(value); break;
     default:
         synth_set_lfo_shape((id - SET_SHAPE_L1_LFO1) / 2, (id - SET_SHAPE_L1_LFO1) % 2, value);
         break;
