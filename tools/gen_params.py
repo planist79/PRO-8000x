@@ -141,7 +141,8 @@ def splice(text, block, comment):
 def outputs(params):
     files = {os.path.join(ROOT, "src", "params.h"): c_table(params), os.path.join(HERE, "web", "params.js"): js_list(params)}
     for name, block, comment in (("pro800.py", py_block(params), "#"), ("pro800.swift", swift_block(params), "//"),
-                                 (os.path.join("..", "MANUAL.md"), md_block(params), "<!--")):
+                                 (os.path.join("..", "MANUAL.md"), md_block(params), "<!--"),
+                                 (os.path.join("..", "PANEL-REFERENCE.md"), md_block(params), "<!--")):
         path = os.path.normpath(os.path.join(HERE, name))
         with open(path, encoding="utf-8", newline="") as f:
             files[path] = splice(f.read(), block, comment)

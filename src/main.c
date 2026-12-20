@@ -1429,7 +1429,8 @@ static int assign_event(control_kind_t kind, int index, int32_t value)
 // edit Env 3 and Env 4 meanwhile (synth.c); the other knobs nudge a secondary value by how far they're turned:
 // LFO FREQ / AMOUNT the selected LFO's delay / fade, GLIDE drift, M TUNE unison detune, FINE the bend range,
 // CUTOFF / RESONANCE the macro offsets, A / B LEVEL the CC A / B numbers, NOISE the MIDI channel, M VOL / FIL ENV AMT
-// the edit layer's Velocity routes to the VCA / the cutoff, PMOD FIL ENV knob pickup on or off. Shift + Rec compares (the stored patch while held), + Perf undoes the last load, + Preset
+// the edit layer's Velocity routes to the VCA / the cutoff, PMOD FIL ENV knob pickup on or off, FREQ A oscillator variation.
+// Shift + Rec compares (the stored patch while held), + Perf undoes the last load, + Preset
 // saves to the current slot, + Seq 1 / 2 copies the edit layer there, + a number key opens that Settings page, + 0
 // is a panic.
 static int shift_held, shift_latched;
@@ -1444,8 +1445,8 @@ static int shift_value, shift_pot = -1;
 static uint32_t tempo_until, tempo_serial;
 static int tempo_steps;
 static int shift_value_pot = -1, shift_value_lfo; // whose it is (-1: the tapped tempo), which outlives letting go of Shift
-// Drift, the LFO's delay and fade, unison detune and the macro offsets go where their knob points under Shift, and pick
-// up as a loaded patch's knobs do (issue 41: turned by how far, they clamped at the ends and drifted off the knob, and
+// Oscillator variation, Drift, the LFO's delay and fade, unison detune and the macro offsets go where their knob points
+// under Shift, and pick up as a loaded patch's knobs do (issue 41: turned by how far, they clamped at the ends and drifted off the knob, and
 // GLIDE at the bottom left Drift no way down). The rest stay relative: a step, a number, a route or on / off.
 static int shift_from[POT_COUNT];      // the reading at the last look: Shift going on, then each move
 static uint32_t shift_taken;           // a bit per knob that has picked its value up since Shift went on
@@ -1453,7 +1454,7 @@ static uint8_t shift_taken_key[POT_COUNT]; // what it picked up: the LFO or the 
 static int shift_value_waiting;        // the value shows with a dot: the knob hasn't picked it up
 static int shift_absolute(int pot)
 {
-    return pot == POT_GLIDE || pot == POT_LFO_FREQ || pot == POT_LFO_AMOUNT || pot == POT_MASTER_TUNE || pot == POT_CUTOFF
+    return pot == POT_FREQ_A || pot == POT_GLIDE || pot == POT_LFO_FREQ || pot == POT_LFO_AMOUNT || pot == POT_MASTER_TUNE || pot == POT_CUTOFF
         || pot == POT_RESONANCE;
 }
 
@@ -1552,7 +1553,8 @@ static int velocity_route_full(int layer, mod_dest_t dest)
 static void shift_turn(int pot, int delta, int reading)
 {
     static const struct { uint8_t pot; char name[5]; int16_t low, high; } table[] = {
-        {POT_LFO_FREQ, "dLY", 0, 99},    {POT_LFO_AMOUNT, "FAdE", 0, 99}, {POT_GLIDE, "drFt", 0, 99},
+        {POT_FREQ_A, "oVAr", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},    {POT_LFO_AMOUNT, "FAdE", 0, 99},
+        {POT_GLIDE, "drFt", 0, 99},
         {POT_MASTER_TUNE, "dEtU", 0, 100}, {POT_FINE, "bEnd", 1, 12},      {POT_CUTOFF, "nAC1", -99, 99},
         {POT_RESONANCE, "nAC2", -99, 99}, {POT_A_LEVEL, "CC.A", 1, 127},   {POT_B_LEVEL, "CC.b", 1, 127},
         {POT_NOISE, "CHnL", 0, 16},      {POT_PMOD_FIL_ENV, "P.UP", 0, 1}, {POT_MASTER_VOL, "VE.A", 0, 99},
@@ -1573,6 +1575,7 @@ static void shift_turn(int pot, int delta, int reading)
         return;
     }
     switch (pot) {
+    case POT_FREQ_A: value = synth_osc_variation(); break;
     case POT_LFO_FREQ: value = lfo_delay[which]; break;
     case POT_LFO_AMOUNT: value = lfo_fade[which]; break;
     case POT_GLIDE: value = synth_drift(); break;
@@ -1596,7 +1599,7 @@ static void shift_turn(int pot, int delta, int reading)
         shift_from[pot] = reading;
         if (!(shift_taken >> pot & 1) || shift_taken_key[pot] != key) {
             // turned onto the value or past it, or pickup off (the knob jumps it as soon as it moves)
-            if (!synth_pickup() || to == value || (from - value) * (to - value) < 0) {
+            if (!synth_pickup() || (from == value && value == low) || to == value || (from - value) * (to - value) < 0) {
                 shift_taken |= 1u << pot;
                 shift_taken_key[pot] = key;
             } else
@@ -1629,6 +1632,7 @@ static void shift_turn(int pot, int delta, int reading)
             shift_acc[pot] = 0;
     }
     switch (pot) {
+    case POT_FREQ_A: synth_set_osc_variation(value); break;
     case POT_LFO_FREQ: lfo_delay[which] = (uint8_t)value; break;
     case POT_LFO_AMOUNT: lfo_fade[which] = (uint8_t)value; break;
     case POT_GLIDE: synth_set_drift(value); break;

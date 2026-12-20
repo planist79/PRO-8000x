@@ -2551,13 +2551,25 @@ class Shift(PanelTest):
         return value
 
     def test_names_then_value(self):
-        for pot, name in (("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
+        for pot, name in (("FREQ_A", "oVAr"), ("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
                           ("CUTOFF", "nAC1"), ("RESONANCE", "nAC2"), ("A_LEVEL", "CC.A"), ("B_LEVEL", "CC.b"), ("NOISE", "CHnL"), ("MASTER_VOL", "VE.A"), ("FIL_ENV_AMT", "VE.F")):
             with self.subTest(pot=pot):
                 value = self.secondary(pot, name)
                 self.assertRegex(value, r"\d|ALL", f"{pot}'s value after the name")
                 self.s.ms(1600)
                 self.assertShows("P  1")
+
+    def test_oscillator_variation_uses_freq_a_without_changing_its_pitch(self):
+        self.s.pot("FREQ_A", 0.0)
+        before_pitch = self.s.params_raw()["freq-a"]
+        self.s.hold("SHIFT")
+        self.s.pot("FREQ_A", 60 / 99)
+        self.assertShows("oVAr")
+        self.s.ms(520)
+        self.assertShows("  60")
+        self.assertEqual(self.s.settings()["osc-variation"], 60)
+        self.assertEqual(self.s.params_raw()["freq-a"], before_pitch)
+        self.s.let_go("SHIFT")
 
     def test_secondary_doesnt_change_the_printed_parameter(self):
         before = self.s.params()["cutoff"]

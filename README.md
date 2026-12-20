@@ -97,6 +97,9 @@ The user manual is [MANUAL.md](MANUAL.md).
 Read **[MANUAL.md](MANUAL.md)** for how to use it, and [NOTES.md](NOTES.md) for the hardware research,
 measurements and backlog.
 
+For quick reference, see the [panel and parameter guide](PANEL-REFERENCE.md): complete NRPN list, menus,
+shortcuts and button combinations.
+
 ## How it works
 
 The short version of the [How the firmware works](https://klaine.github.io/pro-8000/how-it-works.html) guide, which
@@ -257,7 +260,7 @@ two LFOs and four envelopes share the same knobs, a knob whose job changes goes 
 value until the knob is turned past it (a dot after the number on the display until then), or, with pickup turned off
 (Shift + PMOD FIL ENV), until it moves, when the value jumps to it. Shift is the Sync Source button, held or
 double-pressed to latch; under it the ADSR knobs edit Env 3 and Env 4, every other knob sets a secondary value
-(drift, the LFO's delay and fade, detune and the macro offsets where the knob points, with pickup; the rest by how far
+(oscillator variation on FREQ A, drift, the LFO's delay and fade, detune and the macro offsets where the knob points, with pickup; the rest by how far
 it moves), and the buttons get second jobs. The display shows real units: 737 Hz of cutoff, 1.25 s of
 attack, -12 semitones, or a clock division.
 
@@ -354,13 +357,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/pro800-0.11.5.syx --yes
+build/pro800 install build/pro800-0.11.6.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install pro800-0.11.5.syx --yes
+python tools/pro800.py install pro800-0.11.6.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

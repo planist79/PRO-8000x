@@ -1,6 +1,6 @@
 # PRO-8000: user manual
 
-For PRO-8000 0.11.5, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+For PRO-8000 0.11.6, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
@@ -396,7 +396,7 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   value is clearly past (a slow LFO doesn't flutter there). Notes past the MIDI range fold back by octaves.
 - **Drift** (Settings key 0 `drFt`, 0-99): each voice's pitch (up to 15 cents) and cutoff (up to a semitone) wander
   slowly at random, so stacked notes and unison breathe like an old poly.
-- **Oscillator variation** (web page, per patch, 0-99): adds a fixed, repeatable pitch offset to each voice's two
+- **Oscillator variation** (Shift + FREQ A, or the web page; per patch, 0-99): adds a fixed, repeatable pitch offset to each voice's two
   oscillators, up to 4 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
   not wander.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
@@ -1027,6 +1027,7 @@ the Velocity routes) move by how far you turn, so nothing jumps and nothing need
 | LFO AMOUNT | The selected LFO's fade-in (`FAdE`, the same) |
 | GLIDE | Drift (`drFt`, 0-99) |
 | M TUNE | Unison detune (`dEtU`, 0-100 cents) |
+| FREQ A | Oscillator variation (`oVAr`, 0-99; the FREQ A pitch value is unchanged) |
 | FINE | Pitch-bend range (`bEnd`, 1-12 semitones) |
 | CUTOFF | Macro 1's offset (`nAC1`, -99 to 99): a hand-set input to the macro, saved in the patch |
 | RESONANCE | Macro 2's offset (`nAC2`) |
