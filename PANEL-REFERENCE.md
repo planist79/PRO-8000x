@@ -3,6 +3,118 @@
 Quick reference for PRO-8000 firmware 0.11.6 and later. The complete operating guide is in
 [MANUAL.md](MANUAL.md).
 
+## Panel controls
+
+| Control | Function |
+|---|---|
+| ADSR knobs | Edit the selected layer's amp and filter envelopes; with Shift held, edit Env 4 and Env 3. |
+| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch. |
+| FINE | Oscillator B fine tune, ±100 cents. Shift + FINE sets pitch-bend range. |
+| LFO FREQ / AMOUNT | Rate and depth for the selected LFO. Shift selects its delay and fade-in. |
+| GLIDE | Glide time. Shift selects per-voice Drift. |
+| M TUNE | Macro 1. Shift selects Unison detune. |
+| CUTOFF / RESONANCE | Filter controls. Shift selects Macro 1 / Macro 2 offsets. |
+| A LEVEL / B LEVEL | Oscillator levels. Shift selects CC A / CC B controller numbers. |
+| NOISE | Noise level. Shift selects the MIDI receive channel (`ALL` or 1-16). |
+| PMOD FIL ENV | Poly-mod filter-envelope amount. Shift toggles knob pickup. |
+| M VOL / FIL ENV AMT | Main volume / filter-envelope amount. Shift edits the selected layer's Velocity-to-VCA / Velocity-to-Cutoff route. |
+| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles all eight wave combinations for that oscillator; on keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
+| Sync Source | Shift: hold while using another control, or double-press quickly to latch/unlatch. |
+| Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
+| LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |
+| Arp Up-Dn | Selects LFO 1 or LFO 2. In some menu pages it advances a sub-page. |
+| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route. |
+| Seq 1 / Seq 2 | Select the layer being edited. Hold one while turning FREQ A or FREQ B to choose that oscillator's tuning mode. |
+| Preset | Switches between preset and manual-panel mode. |
+| Rec | Starts a patch save; press again to save to the selected slot. |
+| Perf | Hold to load the configured init sound. |
+| Settings | Opens or closes the Settings menu. Hold to open the System menu. |
+| Tune | Autotunes the oscillators and filters. |
+
+Knobs in pickup wait for the stored value before taking over. When the display is showing a knob value, VALUE
+fine-adjusts it in tenths; System menu page 9 controls how long edits remain visible.
+
+## Shift + knob shortcuts
+
+Hold Sync Source (Shift), then move the listed knob. Patch values use the usual pickup behavior; system values
+survive patch changes.
+
+| Knob | Display | Function | Range |
+|---|---|---|---|
+| Filter ATT / DEC / SUS / REL | `E3-A` … | Env 3 stages | As the envelope knobs |
+| Amp ATT / DEC / SUS / REL | `E4-A` … | Env 4 stages | As the envelope knobs |
+| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±4 cents |
+| LFO FREQ | `dLY` | Selected LFO delay | 0-99 |
+| LFO AMOUNT | `FAdE` | Selected LFO fade-in | 0-99 |
+| GLIDE | `drFt` | Per-voice pitch and cutoff drift | 0-99 |
+| M TUNE | `dEtU` | Unison detune | 0-100 cents |
+| FINE | `bEnd` | Pitch-bend range | 1-12 semitones |
+| CUTOFF / RESONANCE | `nAC1` / `nAC2` | Macro 1 / Macro 2 offset | -99 to 99 |
+| A LEVEL / B LEVEL | `CC.A` / `CC.b` | Assignable CC source numbers | 1-127 |
+| NOISE | `CHnL` | MIDI receive channel | `ALL`, 1-16 |
+| PMOD FIL ENV | `P.UP` | Knob pickup | On / Off |
+| M VOL / FIL ENV AMT | `VE.A` / `VE.F` | Velocity to VCA / cutoff route depth | 0-99 / -99 to 99 |
+
+## Button combinations
+
+| Combination | Function |
+|---|---|
+| Hold Sync Source | Hold Shift for secondary knob and button actions. Double-press Sync Source to latch Shift; double-press again or hold and release to unlatch. |
+| Shift + FREQ A | Set patch oscillator variation, 0-99. The display shows `oVAr`; the normal FREQ A pitch remains unchanged. |
+| Shift + Settings | Open the System menu. If a menu is already open, close it. |
+| Hold Settings (about 0.6 s) | Open the System menu. |
+| Shift + 1-9 | Open the corresponding Settings page directly. |
+| Shift + 0 | Panic: stop notes and the sequence, and clear sustain. |
+| Shift + Rec | Compare with the saved patch while Rec is held. |
+| Shift + Perf | Undo the last patch load or initialization; press again to redo. |
+| Shift + Preset | Save the current edit into the current patch slot. |
+| Shift + Seq 1 / Seq 2 | Copy the currently edited layer to the selected layer. |
+| Seq 1 / Seq 2 + FREQ A / FREQ B | Change that oscillator's tuning mode for the selected layer: Semitones, Octave, Free or Fixed. |
+| Rec + Seq 1 | Start or stop recording sequence steps from incoming MIDI. |
+| Arp Assign short press | Enter MOD ASSIGN. Touch a source, touch a destination, then use VALUE for depth; press Arp Assign to finish. |
+| Hold Arp Assign | Browse the existing mod routes. Turn VALUE to select; short-press Arp Assign to edit. |
+| Shift + Sync Clock | Cycle the clock source: MIDI, Internal or SYNC IN. |
+| Shift + NOISE / PMOD FIL ENV / A LEVEL / B LEVEL | Set MIDI channel / pickup / CC A number / CC B number. These correspond to System menu pages 1-4. |
+| Hold Perf | Load the configured init patch, or the built-in init sound if none is configured. |
+
+## Settings menu
+
+Press Settings, then a number key. VALUE changes the selected value; Shift makes ten-step changes on long-value
+pages. Press Settings to close the menu.
+
+| Key | Page | Available functions and values |
+|---|---|---|
+| 1 | LFO sync | Selected LFO: Free or Clock sync. |
+| 2 | LFO trigger | Free, First key, Every key, Per voice, One shot or One-shot per voice. Press 2 again for one-shot cycle count, 1-99. |
+| 3 | Layers | Off, Split, Stack, Channel, 8CH or MPE. Arp Up-Dn selects automatic or manual voice allocation between layers. |
+| 4 | Split | Split note, 0-127; playing a key selects its note. |
+| 5 | Keytrack | Off, Half or Full. |
+| 6 | Envelopes | Select Amp, Filter, Env 3 or Env 4. Set ADSR, DAHDSR or free/synced cycling; Arp Up-Dn accesses trigger, seconds/note timing, curve and cycle count. ATT/DEC become delay/hold controls in DAHDSR mode. |
+| 7 | Bend | Pitch-bend range, 1-12 semitones. |
+| 8 | Detune | Unison spread, 0-100 cents. |
+| 9 | Voice | Voice mode for the edit layer: Poly, Mono, Legato or Round Robin. |
+| 0 | Drift | Per-voice Drift, 0-99. Arp Up-Dn switches to Glide mode: Fixed Rate or Fixed Time. |
+
+## System menu
+
+Hold Settings for about 0.6 seconds or press Shift + Settings. The Settings LED blinks while the System menu is open.
+
+| Key | Page | Available functions and values |
+|---|---|---|
+| 1 | MIDI channel | All channels or 1-16. |
+| 2 | Pickup | On or Off. |
+| 3 | CC A | Controller number, 1-127. |
+| 4 | CC B | Controller number, 1-127. |
+| 5 | Clock source | MIDI, Internal or SYNC IN. |
+| 6 | Tempo | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. |
+| 7 | Init patch | Built-in sound or patch P1-P128, loaded by holding Perf. |
+| 8 | MIDI out | Arp Up-Dn steps through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
+| 9 | Display hold | Auto, Stay, or 2-20 seconds. |
+| 0 | Beat LED | Enable or disable the Sync Clock beat indicator. |
+
+System settings are saved automatically; patch settings must be saved with the patch. See [MANUAL.md](MANUAL.md)
+for complete parameter behavior, MIDI details, and recovery instructions.
+
 ## NRPN parameters
 
 Every available parameter is listed below by its fixed NRPN ID (the LSB). The NRPN MSB selects the layer:
@@ -138,115 +250,3 @@ shown. ID 20 is reserved for Master Volume, which is panel-only and is not an NR
 | 124 | `osc-variation` | Oscillator variation (the patch) | 0 to 99 | `oVAr` |
 
 <!-- END PARAMS -->
-
-## Panel controls
-
-| Control | Function |
-|---|---|
-| ADSR knobs | Edit the selected layer's amp and filter envelopes; with Shift held, edit Env 4 and Env 3. |
-| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch. |
-| FINE | Oscillator B fine tune, ±100 cents. Shift + FINE sets pitch-bend range. |
-| LFO FREQ / AMOUNT | Rate and depth for the selected LFO. Shift selects its delay and fade-in. |
-| GLIDE | Glide time. Shift selects per-voice Drift. |
-| M TUNE | Macro 1. Shift selects Unison detune. |
-| CUTOFF / RESONANCE | Filter controls. Shift selects Macro 1 / Macro 2 offsets. |
-| A LEVEL / B LEVEL | Oscillator levels. Shift selects CC A / CC B controller numbers. |
-| NOISE | Noise level. Shift selects the MIDI receive channel (`ALL` or 1-16). |
-| PMOD FIL ENV | Poly-mod filter-envelope amount. Shift toggles knob pickup. |
-| M VOL / FIL ENV AMT | Main volume / filter-envelope amount. Shift edits the selected layer's Velocity-to-VCA / Velocity-to-Cutoff route. |
-| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles all eight wave combinations for that oscillator; on keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
-| Sync Source | Shift: hold while using another control, or double-press quickly to latch/unlatch. |
-| Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
-| LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |
-| Arp Up-Dn | Selects LFO 1 or LFO 2. In some menu pages it advances a sub-page. |
-| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route. |
-| Seq 1 / Seq 2 | Select the layer being edited. Hold one while turning FREQ A or FREQ B to choose that oscillator's tuning mode. |
-| Preset | Switches between preset and manual-panel mode. |
-| Rec | Starts a patch save; press again to save to the selected slot. |
-| Perf | Hold to load the configured init sound. |
-| Settings | Opens or closes the Settings menu. Hold to open the System menu. |
-| Tune | Autotunes the oscillators and filters. |
-
-Knobs in pickup wait for the stored value before taking over. When the display is showing a knob value, VALUE
-fine-adjusts it in tenths; System menu page 9 controls how long edits remain visible.
-
-## Shift + knob shortcuts
-
-Hold Sync Source (Shift), then move the listed knob. Patch values use the usual pickup behavior; system values
-survive patch changes.
-
-| Knob | Display | Function | Range |
-|---|---|---|---|
-| Filter ATT / DEC / SUS / REL | `E3-A` … | Env 3 stages | As the envelope knobs |
-| Amp ATT / DEC / SUS / REL | `E4-A` … | Env 4 stages | As the envelope knobs |
-| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±4 cents |
-| LFO FREQ | `dLY` | Selected LFO delay | 0-99 |
-| LFO AMOUNT | `FAdE` | Selected LFO fade-in | 0-99 |
-| GLIDE | `drFt` | Per-voice pitch and cutoff drift | 0-99 |
-| M TUNE | `dEtU` | Unison detune | 0-100 cents |
-| FINE | `bEnd` | Pitch-bend range | 1-12 semitones |
-| CUTOFF / RESONANCE | `nAC1` / `nAC2` | Macro 1 / Macro 2 offset | -99 to 99 |
-| A LEVEL / B LEVEL | `CC.A` / `CC.b` | Assignable CC source numbers | 1-127 |
-| NOISE | `CHnL` | MIDI receive channel | `ALL`, 1-16 |
-| PMOD FIL ENV | `P.UP` | Knob pickup | On / Off |
-| M VOL / FIL ENV AMT | `VE.A` / `VE.F` | Velocity to VCA / cutoff route depth | 0-99 / -99 to 99 |
-
-## Button combinations
-
-| Combination | Function |
-|---|---|
-| Hold Sync Source | Hold Shift for secondary knob and button actions. Double-press Sync Source to latch Shift; double-press again or hold and release to unlatch. |
-| Shift + FREQ A | Set patch oscillator variation, 0-99. The display shows `oVAr`; the normal FREQ A pitch remains unchanged. |
-| Shift + Settings | Open the System menu. If a menu is already open, close it. |
-| Hold Settings (about 0.6 s) | Open the System menu. |
-| Shift + 1-9 | Open the corresponding Settings page directly. |
-| Shift + 0 | Panic: stop notes and the sequence, and clear sustain. |
-| Shift + Rec | Compare with the saved patch while Rec is held. |
-| Shift + Perf | Undo the last patch load or initialization; press again to redo. |
-| Shift + Preset | Save the current edit into the current patch slot. |
-| Shift + Seq 1 / Seq 2 | Copy the currently edited layer to the selected layer. |
-| Seq 1 / Seq 2 + FREQ A / FREQ B | Change that oscillator's tuning mode for the selected layer: Semitones, Octave, Free or Fixed. |
-| Rec + Seq 1 | Start or stop recording sequence steps from incoming MIDI. |
-| Arp Assign short press | Enter MOD ASSIGN. Touch a source, touch a destination, then use VALUE for depth; press Arp Assign to finish. |
-| Hold Arp Assign | Browse the existing mod routes. Turn VALUE to select; short-press Arp Assign to edit. |
-| Shift + Sync Clock | Cycle the clock source: MIDI, Internal or SYNC IN. |
-| Shift + NOISE / PMOD FIL ENV / A LEVEL / B LEVEL | Set MIDI channel / pickup / CC A number / CC B number. These correspond to System menu pages 1-4. |
-| Hold Perf | Load the configured init patch, or the built-in init sound if none is configured. |
-
-## Settings menu
-
-Press Settings, then a number key. VALUE changes the selected value; Shift makes ten-step changes on long-value
-pages. Press Settings to close the menu.
-
-| Key | Page | Available functions and values |
-|---|---|---|
-| 1 | LFO sync | Selected LFO: Free or Clock sync. |
-| 2 | LFO trigger | Free, First key, Every key, Per voice, One shot or One-shot per voice. Press 2 again for one-shot cycle count, 1-99. |
-| 3 | Layers | Off, Split, Stack, Channel, 8CH or MPE. Arp Up-Dn selects automatic or manual voice allocation between layers. |
-| 4 | Split | Split note, 0-127; playing a key selects its note. |
-| 5 | Keytrack | Off, Half or Full. |
-| 6 | Envelopes | Select Amp, Filter, Env 3 or Env 4. Set ADSR, DAHDSR or free/synced cycling; Arp Up-Dn accesses trigger, seconds/note timing, curve and cycle count. ATT/DEC become delay/hold controls in DAHDSR mode. |
-| 7 | Bend | Pitch-bend range, 1-12 semitones. |
-| 8 | Detune | Unison spread, 0-100 cents. |
-| 9 | Voice | Voice mode for the edit layer: Poly, Mono, Legato or Round Robin. |
-| 0 | Drift | Per-voice Drift, 0-99. Arp Up-Dn switches to Glide mode: Fixed Rate or Fixed Time. |
-
-## System menu
-
-Hold Settings for about 0.6 seconds or press Shift + Settings. The Settings LED blinks while the System menu is open.
-
-| Key | Page | Available functions and values |
-|---|---|---|
-| 1 | MIDI channel | All channels or 1-16. |
-| 2 | Pickup | On or Off. |
-| 3 | CC A | Controller number, 1-127. |
-| 4 | CC B | Controller number, 1-127. |
-| 5 | Clock source | MIDI, Internal or SYNC IN. |
-| 6 | Tempo | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. |
-| 7 | Init patch | Built-in sound or patch P1-P128, loaded by holding Perf. |
-| 8 | MIDI out | Arp Up-Dn steps through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
-| 9 | Display hold | Auto, Stay, or 2-20 seconds. |
-| 0 | Beat LED | Enable or disable the Sync Clock beat indicator. |
-
-System settings are saved automatically; patch settings must be saved with the patch. See [MANUAL.md](MANUAL.md)
-for complete parameter behavior, MIDI details, and recovery instructions.
