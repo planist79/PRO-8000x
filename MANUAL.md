@@ -3,6 +3,9 @@
 The original PRO-8000 firmware was created by Klaine. PRO-8000x is a fork based on Klaine's upstream v0.10.5,
 maintained in this repository.
 
+
+<img width="864" height="1152" alt="image" src="https://github.com/user-attachments/assets/2b7e75fc-c523-4211-a332-bc1c1861bd70" />
+
 This manual covers the combined firmware in PRO-8000x 0.12.0. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
 The original firmware is independent of Behringer and Music Tribe. The project exists in part because Music Tribe,
