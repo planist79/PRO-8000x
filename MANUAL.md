@@ -1,6 +1,9 @@
-# PRO-8000: user manual
+# PRO-8000x: user manual
 
-For PRO-8000 0.11.9, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+PRO-8000x is built on and extending Klaine’s great PRO-8000 firmware for the Behringer PRO-800 synth. 
+This fork focuses on extending sound possibilities and direct front-panel control.
+
+For PRO-8000x 0.11.9, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
