@@ -505,7 +505,7 @@ class ReadOnly(unittest.TestCase):
         self.synth.settings[pro800.SETTING_NAMES.index("osc-variation")] = 73
         out, code = run(self.synth, "settings")
         self.assertEqual(code, 0)
-        self.assertIn("osc-variation        73% (up to ±4 cents)\n", out)
+        self.assertIn("osc-variation        73% (up to ±10 cents)\n", out)
 
     def test_settings_of_0_10_0_with_the_init_patch(self):
         self.synth.settings = [0] * 100

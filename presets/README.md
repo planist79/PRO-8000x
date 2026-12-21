@@ -46,7 +46,7 @@ The sounds then load with a program change, with the number keys in preset mode,
 tab (which also shows the names).
 
 From firmware 0.11.5, the patch setting `"osc-variation"` (0-99) adds fixed, deterministic pitch offsets per voice
-and oscillator, up to ±4 cents; omitted values default to 0, preserving calibrated tuning. The web page's Patches tab
+and oscillator, up to ±10 cents; omitted values default to 0, preserving calibrated tuning. The web page's Patches tab
 reads and writes this format too (Sound as JSON): open one of these files there to load it
 into the sound without the tool, or download the sound you're playing as a file like these, which `install.sh` then
 installs (give it a `slot`). It adds a `firmware` key, the version it was read from, which nothing here needs.

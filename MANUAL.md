@@ -1,6 +1,6 @@
 # PRO-8000: user manual
 
-For PRO-8000 0.11.6, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+For PRO-8000 0.11.7, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
@@ -35,13 +35,13 @@ The stock sequencer and arpeggiator are gone; their buttons do other jobs now.
 |---|---|
 | Knobs | As printed, with a few changes. LFO FREQ / LFO AMOUNT edit LFO 1 or LFO 2. With Shift (Sync Source) held, the filter ADSR knobs edit Env 3, the amp ADSR knobs Env 4, and the other knobs secondary values (see Shift). |
 | FREQ A / FREQ B | Their tuning mode is per oscillator and layer; hold Seq 1 or Seq 2 while turning a FREQ knob, and the knob's quarter picks its mode, bottom to top: `SEnI` semitones, `OCt` octave, `FrEE` free, `FIHd` fixed. |
-| Waveform, Sync, PMOD and LFO routing buttons | As printed. Each press shows what the button now does for a second: an oscillator's three waves in fixed places, saw, tri, square (`A.St_` is A's saw and tri, `b.__q` B's square alone, `A.oFF` none); the others `SY` sync, `PA` / `PF` poly-mod to Freq A / Filter, `Fr` / `FL` / `PU` LFO routing, with `.on` or `.oF`. After pressing a waveform switch, VALUE cycles that oscillator's eight combinations of saw, tri and square (including all off), wrapping around. It shows what sounds: a loaded patch's setting until that button is pressed. Not over a menu, a save or MOD ASSIGN. |
+| Waveform, Sync, PMOD and LFO routing buttons | As printed. Each press shows what the button now does for a second: an oscillator's three waves in fixed places, saw, tri, square (`A.St_` is A's saw and tri, `b.__q` B's square alone, `A.oFF` none); the others `SY` sync, `PA` / `PF` poly-mod to Freq A / Filter, `Fr` / `FL` / `PU` LFO routing, with `.on` or `.oF`. After pressing a waveform switch, VALUE cycles Saw, Triangle, Square, Saw+Triangle, Saw+Square, Triangle+Square, Off, then wraps to Saw. All three waves can still be enabled directly with their switches, but are omitted from this VALUE cycle. It shows what sounds: a loaded patch's setting until that button is pressed. Not over a menu, a save or MOD ASSIGN. |
 | FINE | Oscillator B, ±100 cents, centre = in tune; the display shows cents. |
 | Keyboard-tracking switch | Keyboard tracking, as printed: off, half, full. A loaded patch's setting holds until you move the switch. |
 | Sync Source | **Shift**: hold it, or press it twice quickly to latch it (LED on; twice again to release). |
 | Sync Clock | The clock: tap the tempo (its LED blinks on the beat of whichever clock is in use, unless turned off in the system menu), hold it to restart the bar, Shift + press to cycle the clock source. Right after a tap, while `tAP` or the tempo shows, VALUE sets the tempo a BPM at a time (Shift: ten). |
 | LFO Shape button | Steps to the next shape at every press: `trI`, `PULS`, `SA.UP`, `SA.dn`, `SInE`, `S-H`, `drFt`, `StEP`, `nOIS`. |
-| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a waveform switch it cycles that oscillator's wave combinations; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
+| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a waveform switch it cycles the seven combinations listed above; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
 | Seq 1 / Seq 2 | Choose the layer the knobs edit (LED); hold one while turning FREQ A or B to change that oscillator's tuning mode. |
 | Arp Up-Dn | Choose LFO 1 or LFO 2 for the LFO knobs, the shape button and the LFO routing buttons (LED lit = LFO 2). |
 | Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). The knob travels span all choices; the three knobs do not change their usual sound parameters while editing. Changes are previewed until a short press accepts and returns to the list; PRESET cancels, and hold exits. |
@@ -397,7 +397,7 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
 - **Drift** (Settings key 0 `drFt`, 0-99): each voice's pitch (up to 15 cents) and cutoff (up to a semitone) wander
   slowly at random, so stacked notes and unison breathe like an old poly.
 - **Oscillator variation** (Shift + FREQ A, or the web page; per patch, 0-99): adds a fixed, repeatable pitch offset to each voice's two
-  oscillators, up to 4 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
+  oscillators, up to 10 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
   not wander.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
@@ -869,8 +869,8 @@ Shift + FIL ENV AMT turn them (see Shift): the same routes as here.
 5. Press **Arp Assign** again to finish. The display goes back to the patch number.
 
 **Browse:** hold Arp Assign for half a second (LED steady). Turn VALUE to step through the edit layer's routes by
-number, `nod1` to `nod9`, then `no10` to `no16` (n stands in for m on the display). When VALUE rests, the route
-shown cycles through its number, source, destination and depth, each for 2 seconds. A short press opens the route shown for editing;
+number, `nod1` to `nod9`, then `no10` to `no16` (n stands in for m on the display). When VALUE rests, the route shown cycles through its number for 1 second, then its source, destination and depth for
+2 seconds each. A short press opens the route shown for editing;
 PMOD FIL ENV selects its source, PMOD OSC B its destination, and NOISE its depth. The changes preview in the display;
 a short press accepts them and returns to the list, while PRESET cancels the edits and returns to the preset view.
 Zero-depth routes remain available while browsing or editing; their five-second removal timer resumes when MOD ASSIGN closes.
@@ -1117,12 +1117,16 @@ Shift + 1-9 goes to a page of the settings menu instead.
 | 6 | `tEnP`: the internal clock's tempo (also tapping Sync Clock) | 30-300 BPM |
 | 7 | `InIt`: your init patch, what a held Perf loads | `nonE` (the built-in sound), `P  1` … `P128` |
 | 8 | `dIn`: MIDI out (Arp Up-Dn: `nOtE`, `CH.ou`, `CL.ou`, `Pt.CC`, `PC.ou`; see MIDI out) | `tHru`, `Out`, `nErG`; `OFF`, `In`, `PLAY`; `FoL`, 1-16; `OFF`, `on` |
-| 9 | `diSP`: how long a knob's or a button's value stays on the display | `Auto` (as ever, a second or so), `StAY` (until something else shows), 2-20 s |
+| 9 | `diSP`: how long an edit stays on the display; press 9 again for `dBrt`, the shared display/LED brightness | `Auto` (as ever, a second or so), `StAY` (until something else shows), 2-20 s; brightness 0-9 (dimmest-brightest) |
 | 0 | `bEAt`: the Sync Clock LED on the beat | `on`, `OFF` |
 
 Perf and Rec do nothing while it's open.
 
-**The display's hold** (key 9) keeps an edit on the display: a knob's value, a button's name, a Shift value, VALUE's
+On System key 9, the first press selects `diSP` (display hold); press 9 again for `dBrt` (shared display and LED
+brightness), and press 9 again to return to `diSP`. The HT16K33 drives both together, so brightness cannot be adjusted
+independently. Brightness 0 is dimmest and 9 is brightest; the default is 9.
+
+**The display's hold** (key 9, `diSP`) keeps an edit on the display: a knob's value, a button's name, a Shift value, VALUE's
 tenth. With `StAY` it stays until something else shows, and with seconds it stays that long from when it showed.
 Messages (`donE`, `PAnC`, `HoLd`) and menus go as ever. VALUE fine-adjusts a knob's value for as long as it shows: with
 `StAY` until something else shows (a button, a message, a loaded patch), and only then does it step the patches again.
@@ -1135,7 +1139,7 @@ none), and Shift + Perf undoes it as any load. If the slot is empty, Perf gives 
 back to none.
 
 **System-wide settings** need no save: the MIDI channel, CC A / B, knob pickup, the clock source, the tempo, your
-init patch, the CC map, MIDI out, the display's hold and the beat LED. They take
+init patch, the CC map, MIDI out, the display's hold and brightness, and the beat LED. They take
 effect and read back at once, and the synth stores them about a second after the last change, so a knob sweep or a run
 of taps costs one write to the memory. Turning the power off inside that second loses the change. An update, an
 autotune, loading another patch, a save on memory never formatted or a format stores them straight away.

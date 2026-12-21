@@ -110,9 +110,9 @@
 #define DRIFT_PITCH_SEMITONES 0.15f // at a drift of 99
 #define DRIFT_CUTOFF_SEMITONES 1.0f
 
-// Fixed offsets in tenths of a cent. Each oscillator's voice profile averages to zero; full variation is at most 4 cents.
+// Fixed offsets in tenths of a cent. Each oscillator's voice profile averages to zero; full variation is at most 10 cents.
 static const int8_t osc_variation_tenths_cent[VOICE_COUNT][2] = {
-    {-32, 12}, {18, -38}, {40, -18}, {-8, 32}, {24, -40}, {-40, 8}, {8, 28}, {-10, 16},
+    {-80, 30}, {45, -95}, {100, -45}, {-20, 80}, {60, -100}, {-100, 20}, {20, 70}, {-25, 40},
 };
 
 #define LAYERS 2

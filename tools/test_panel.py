@@ -1363,6 +1363,25 @@ class SystemMenu(PanelTest):
         self.assertShows("nonE")
         self.assertEqual(self.s.settings()["init-patch"], 0)
 
+    def test_brightness_is_a_shared_setting_on_the_second_page_of_key_9(self):
+        self.open()
+        self.page("9", "diSP")
+        self.s.press("9")
+        self.assertShows("dBrt")
+        self.s.ms(800)
+        self.assertShows("   9")
+        self.s.turn(-1)
+        self.assertShows("   8")
+        self.s.ms(1100)
+
+        self.power_cycle()
+        self.open()
+        self.s.press("9")
+        self.s.press("9")
+        self.assertShows("dBrt")
+        self.s.ms(800)
+        self.assertShows("   8", "brightness survives restart; display and LEDs share the setting")
+
     def test_perf_and_rec_do_nothing(self):
         self.open()  # (key 8 is MIDI out from 0.10.0: MidiOut; 9 and 0 the panel's: DisplayHold)
         for key in ("PERF", "REC"):
@@ -3052,24 +3071,20 @@ class SwitchNames(PanelTest):
         self.assertShows("P  1")
 
     def test_value_cycles_every_wave_combination_for_both_oscillators(self):
-        names = ("oFF", "S__", "_t_", "St_", "__Q", "S_Q", "_tQ", "StQ")
+        combinations = ((1, "S__"), (2, "_t_"), (4, "__Q"), (3, "St_"), (5, "S_Q"), (6, "_tQ"), (0, "oFF"))
         for osc, switches in (
             ("A", ("A_SAW", "A_TRI", "A_SQUARE")),
             ("b", ("B_SAW", "B_TRI", "B_SQUARE")),
         ):
             with self.subTest(oscillator=osc):
-                if osc == "A":
-                    self.s.switch("A_TRI")  # init has saw on, so start at combination 3
-                    initial = 3
-                else:
-                    self.s.switch("B_SAW")  # start at combination 1
-                    initial = 1
-                for step in range(8):
-                    combination = (initial + step) % 8
-                    self.assertShows(f"{osc}.{names[combination]}")
+                self.s.switch(f"{osc.upper()}_SAW")
+                for combination, name in combinations:
+                    self.assertShows(f"{osc}.{name}")
                     state = self.s.buttons()
                     self.assertEqual(sum(state[SWITCH[name]] << i for i, name in enumerate(switches)), combination)
                     self.s.turn(1)
+                self.assertShows(f"{osc}.S__")
+                self.assertEqual(sum(self.s.buttons()[SWITCH[name]] << i for i, name in enumerate(switches)), 1)
 
     def test_the_other_buttons_say_on_or_off(self):
         for button, name in (("SYNC", "SY"), ("PMOD_FREQ_A", "PA"), ("PMOD_FILTER", "PF"), ("LFO_FREQ", "Fr"),
@@ -6062,6 +6077,21 @@ class ModAssignMore(PanelTest):
         self.s.ms(650)
         self.s.let_go("ASSIGN")
 
+    def test_browse_route_number_is_one_second_and_other_fields_two(self):
+        self.s.hold("ASSIGN")
+        self.s.ms(650)
+        self.s.let_go("ASSIGN")
+        self.s.ms(1800)
+        self.assertShows("VEL")
+        self.s.ms(1700)
+        self.assertShows("VEL")
+        self.s.ms(200)
+        self.assertShows("VCA")
+        self.s.ms(2000)
+        self.assertShows("  70")
+        self.s.ms(2000)
+        self.assertShows("nod1")
+
 
 class ButtonsOnTheFace(PanelTest):
     def test_the_waveforms_sync_and_pmod_name_themselves_for_a_second(self):
@@ -6196,6 +6226,22 @@ class OscillatorVariation(PanelTest):
         self.s.setting("osc-variation", 99)
         self.s.ms(10)
         self.assertEqual(self.pitch_cvs(), varied)
+
+    def test_full_amount_is_two_and_a_half_times_the_former_maximum(self):
+        self.s.setting("drift", 0)
+        self.s.note(60)
+        self.s.ms(20)
+        standard = self.pitch_cvs()
+        self.s.setting("osc-variation", 40)
+        self.s.ms(10)
+        at_old_max = self.pitch_cvs()
+        self.s.setting("osc-variation", 99)
+        self.s.ms(10)
+        at_new_max = self.pitch_cvs()
+        for base, old, new in zip(standard, at_old_max, at_new_max):
+            old_delta, new_delta = old - base, new - base
+            self.assertNotEqual(old_delta, 0)
+            self.assertAlmostEqual(new_delta / old_delta, 99 / 40, delta=0.15)
 
     def test_amount_is_saved_with_the_patch(self):
         self.s.setting("osc-variation", 73)

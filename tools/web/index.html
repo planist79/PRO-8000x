@@ -579,7 +579,7 @@
         <li>the source: a number key, a touch of an LFO or ADSR knob, or scroll with <kbd>VALUE</kbd> and press <kbd>Arp Assign</kbd></li>
         <li>the destination: touch its knob (ADSR knobs = envelope stages) or an LFO routing button, or scroll (names only) and press <kbd>Arp Assign</kbd></li>
         <li><kbd>VALUE</kbd>: depth −99…99 (5 s at 0 removes it, sooner back keeps it; <code class="lcd">FULL</code> = 16 in use, none at 0)</li>
-        <li><kbd>Arp Assign</kbd> to finish (back to the patch number); hold it to browse the routes: <kbd>VALUE</kbd> steps through <code class="lcd">nod1</code> <code class="lcd">nod2</code> …, at rest the route's number, source, destination and depth cycle; press to edit, hold to leave. With no routes, a hold starts at <code class="lcd">SrC</code> too (the init sound has two: a hold browses them).</li>
+        <li><kbd>Arp Assign</kbd> to finish (back to the patch number); hold it to browse the routes: <kbd>VALUE</kbd> steps through <code class="lcd">nod1</code> <code class="lcd">nod2</code> …, at rest the route number shows for 1 s and its source, destination and depth for 2 s each; press to edit, hold to leave. With no routes, a hold starts at <code class="lcd">SrC</code> too (the init sound has two: a hold browses them).</li>
       </ol>
       <div class="ct-pair">
         <table class="ct">
@@ -3154,7 +3154,7 @@ function unisonVoicesKnob() {
 }
 function oscVariationKnob() {
   const e = settingKnob("oscVariation", "Oscillator variation",
-    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±4 cents",
+    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±10 cents",
     u => u === 0 ? "off" : `${Math.round(u * 99)}%`);
   e.dataset.needs = "oscVariation";
   return e;

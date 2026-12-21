@@ -56,10 +56,10 @@ The user manual is [MANUAL.md](MANUAL.md).
   (Sync Source) is held.
   - Each one starts on key down or key up, and can cycle (attack, hold, fall, rest) endlessly or for 1-99 cycles.
   - Stage times in seconds, or in note values (1/32 to 8 bars) at the clock's tempo.
-- **Shift:** a second layer on the knobs (LFO delay and fade, drift, detune, bend range, macro offsets, CC
+- **Shift:** a second layer on the knobs (oscillator variation on FREQ A up to ±10 cents, LFO delay and fade, drift, detune, bend range, macro offsets, CC
   numbers, the MIDI channel, knob pickup on or off) and buttons (compare, undo, quick save, layer copy, settings pages, panic).
   Hold Settings for the system menu (MIDI channel, pickup, CC A / B, clock, your init patch, MIDI out, how long an edit
-  stays on the display, the beat LED); hold Perf
+  stays on the display, shared display/LED brightness, the beat LED); hold Perf
   for the init sound or your own init patch. VALUE fine-adjusts the knob on the display, a tenth at a time.
 - **Mod matrix:** 16 routes per layer, assigned from the panel in three steps (source, destination, depth: MOD
   ASSIGN on Arp Assign) and browsed by number, with two macros that are destinations and sources at once.
@@ -357,13 +357,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/pro800-0.11.6.syx --yes
+build/pro800 install build/pro800-0.11.7.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install pro800-0.11.6.syx --yes
+python tools/pro800.py install pro800-0.11.7.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

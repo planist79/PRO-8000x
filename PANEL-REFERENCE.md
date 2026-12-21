@@ -1,6 +1,6 @@
 # PRO-8000 panel and parameter reference
 
-Quick reference for PRO-8000 firmware 0.11.6 and later. The complete operating guide is in
+Quick reference for PRO-8000 firmware 0.11.7 and later. The complete operating guide is in
 [MANUAL.md](MANUAL.md).
 
 ## Panel controls
@@ -8,7 +8,7 @@ Quick reference for PRO-8000 firmware 0.11.6 and later. The complete operating g
 | Control | Function |
 |---|---|
 | ADSR knobs | Edit the selected layer's amp and filter envelopes; with Shift held, edit Env 4 and Env 3. |
-| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch. |
+| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch; 99 reaches up to ±10 cents. |
 | FINE | Oscillator B fine tune, ±100 cents. Shift + FINE sets pitch-bend range. |
 | LFO FREQ / AMOUNT | Rate and depth for the selected LFO. Shift selects its delay and fade-in. |
 | GLIDE | Glide time. Shift selects per-voice Drift. |
@@ -18,12 +18,12 @@ Quick reference for PRO-8000 firmware 0.11.6 and later. The complete operating g
 | NOISE | Noise level. Shift selects the MIDI receive channel (`ALL` or 1-16). |
 | PMOD FIL ENV | Poly-mod filter-envelope amount. Shift toggles knob pickup. |
 | M VOL / FIL ENV AMT | Main volume / filter-envelope amount. Shift edits the selected layer's Velocity-to-VCA / Velocity-to-Cutoff route. |
-| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles all eight wave combinations for that oscillator; on keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
+| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles Saw, Triangle, Square, Saw+Triangle, Saw+Square, Triangle+Square, Off, then repeats; all three waves can still be enabled directly with their switches. On keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
 | Sync Source | Shift: hold while using another control, or double-press quickly to latch/unlatch. |
 | Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
 | LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |
 | Arp Up-Dn | Selects LFO 1 or LFO 2. In some menu pages it advances a sub-page. |
-| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route. |
+| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. When VALUE rests, the route number shows for 1 second and source, destination and depth for 2 seconds each. A short press while browsing edits the selected route. |
 | Seq 1 / Seq 2 | Select the layer being edited. Hold one while turning FREQ A or FREQ B to choose that oscillator's tuning mode. |
 | Preset | Switches between preset and manual-panel mode. |
 | Rec | Starts a patch save; press again to save to the selected slot. |
@@ -43,7 +43,7 @@ survive patch changes.
 |---|---|---|---|
 | Filter ATT / DEC / SUS / REL | `E3-A` … | Env 3 stages | As the envelope knobs |
 | Amp ATT / DEC / SUS / REL | `E4-A` … | Env 4 stages | As the envelope knobs |
-| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±4 cents |
+| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±10 cents |
 | LFO FREQ | `dLY` | Selected LFO delay | 0-99 |
 | LFO AMOUNT | `FAdE` | Selected LFO fade-in | 0-99 |
 | GLIDE | `drFt` | Per-voice pitch and cutoff drift | 0-99 |
@@ -109,10 +109,11 @@ Hold Settings for about 0.6 seconds or press Shift + Settings. The Settings LED 
 | 6 | Tempo | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. |
 | 7 | Init patch | Built-in sound or patch P1-P128, loaded by holding Perf. |
 | 8 | MIDI out | Arp Up-Dn steps through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
-| 9 | Display hold | Auto, Stay, or 2-20 seconds. |
+| 9 | Display / brightness | First press: `diSP` display hold (Auto, Stay, 2-20 seconds); press 9 again: `dBrt` shared display and LED brightness, 0-9 (dimmest-brightest). Press 9 again to return to `diSP`. |
 | 0 | Beat LED | Enable or disable the Sync Clock beat indicator. |
 
-System settings are saved automatically; patch settings must be saved with the patch. See [MANUAL.md](MANUAL.md)
+The display and LEDs share the HT16K33 hardware brightness level and cannot be adjusted independently. System settings
+are saved automatically; patch settings must be saved with the patch. See [MANUAL.md](MANUAL.md)
 for complete parameter behavior, MIDI details, and recovery instructions.
 
 ## NRPN parameters

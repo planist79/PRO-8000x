@@ -704,6 +704,8 @@ static const char *page_name(int page)
 {
     if (page == PAGE_SYS_OUT)
         return out_page_names[alt_page % OUT_PAGES];
+    if (page == PAGE_SYS_HOLD && alt_page)
+        return "dBrt";
     if (page >= PAGE_COUNT)
         return sys_page_names[page - PAGE_COUNT];
     if (page == PAGE_CYCLE)
@@ -1070,12 +1072,14 @@ static int pot_choice(int32_t value, const uint8_t *order, int count)
     return order[(uint32_t)value * (uint32_t)count / 4096u];
 }
 
-// Which part of the browsed route shows now: its number while VALUE turns (and 0.8 s after), then number,
-// source, destination and depth, 2 s each
+// The number stays for 1 s after VALUE rests; source, destination and depth each stay for 2 s.
 static int browse_frame_now(void)
 {
     int32_t rest = (int32_t)(ms_ticks - browse_rest_at);
-    return rest < 0 ? 0 : (int)((uint32_t)rest / 2000 % 4);
+    if (rest < 0 || rest < 1000)
+        return 0;
+    uint32_t cycle = ((uint32_t)rest - 1000) % 7000;
+    return cycle < 2000 ? 1 : cycle < 4000 ? 2 : cycle < 6000 ? 3 : 0;
 }
 
 static void browse_show(void)
@@ -1793,7 +1797,7 @@ static int sys_setting_count(int page)
     case PAGE_SYS_CC_A: case PAGE_SYS_CC_B: return 127; // controllers 1-127
     case PAGE_SYS_CLOCK: return 3;
     case PAGE_SYS_TEMPO: return 271; // 30-300 BPM
-    case PAGE_SYS_HOLD: return 21;  // as ever, stay, 2-20 s (1 s would be shorter than ever)
+    case PAGE_SYS_HOLD: return alt_page ? 10 : 21; // display hold or shared display/LED brightness
     case PAGE_SYS_BEAT: return 2;
     case PAGE_SYS_OUT: {
         static const uint8_t counts[OUT_PAGES] = {3, 3, 17, 2, 2, 2};
@@ -1818,7 +1822,7 @@ static int sys_setting_get(int page)
         return (bpm < 30 ? 30 : bpm > 300 ? 300 : bpm) - 30;
     }
     case PAGE_SYS_OUT: return host_setting_get(out_page_setting());
-    case PAGE_SYS_HOLD: return store_midi_out(STORE_DISPLAY_HOLD);
+    case PAGE_SYS_HOLD: return alt_page ? store_panel_brightness() : store_midi_out(STORE_DISPLAY_HOLD);
     case PAGE_SYS_BEAT: return !(store_midi_out(STORE_PANEL_FLAGS) & 1); // on: it blinks
     default: return store_init_patch();
     }
@@ -1836,8 +1840,18 @@ static void sys_setting_set(int page, int value)
     case PAGE_SYS_CLOCK: clock_set_source(value); break;
     case PAGE_SYS_TEMPO: clock_set_bpm((float)(value + 30)); break;
     case PAGE_SYS_OUT: host_setting_set(out_page_setting(), value); break;
-    case PAGE_SYS_HOLD: store_set_midi_out(STORE_DISPLAY_HOLD, value); break;
-    case PAGE_SYS_BEAT: store_set_midi_out(STORE_PANEL_FLAGS, !value); break;
+    case PAGE_SYS_HOLD:
+        if (alt_page) {
+            store_set_panel_brightness(value);
+            panel_set_brightness((uint8_t)((value * 15 + 4) / 9));
+        } else
+            store_set_midi_out(STORE_DISPLAY_HOLD, value);
+        break;
+    case PAGE_SYS_BEAT: {
+        int flags = store_midi_out(STORE_PANEL_FLAGS);
+        store_set_midi_out(STORE_PANEL_FLAGS, (flags & ~1) | !value);
+        break;
+    }
     default: store_set_init_patch(value); break;
     }
 }
@@ -1850,7 +1864,7 @@ static void sys_show_setting(int page)
         display_text("ALL");
     else if (page == PAGE_SYS_PICKUP || page == PAGE_SYS_BEAT)
         display_text(v ? "on" : "OFF");
-    else if (page == PAGE_SYS_HOLD && v < 2)
+    else if (page == PAGE_SYS_HOLD && !alt_page && v < 2)
         display_text(v ? "StAY" : "Auto");
     else if (page == PAGE_SYS_HOLD)
         display_number(v);
@@ -2184,6 +2198,21 @@ static int switch_value_adjustable(void)
     return switch_nudge >= 0 && display_serial() == switch_nudge_serial
         && ((display_until && (int32_t)(ms_ticks - display_until) < 0) || store_midi_out(STORE_DISPLAY_HOLD) == 1)
         && synth_edit_layer() == switch_nudge_layer;
+}
+
+static int waveform_step(int current, int steps)
+{
+    static const uint8_t order[] = {1, 2, 4, 3, 5, 6, 0};
+    int index = -1;
+    for (int i = 0; i < (int)(sizeof order / sizeof order[0]); i++)
+        if (order[i] == current)
+            index = i;
+    if (index < 0)
+        index = steps > 0 ? -1 : 0;
+    index = (index + steps) % (int)(sizeof order / sizeof order[0]);
+    if (index < 0)
+        index += (int)(sizeof order / sizeof order[0]);
+    return order[index];
 }
 
 // A plain 0-99 value: a whole number ("  53"), or with its tenth (" 53.4") as VALUE adjusts it
@@ -2612,9 +2641,7 @@ static void control_event(control_kind_t kind, int index, int32_t value)
                 int combination = 0;
                 for (int wave = 0; wave < 3; wave++)
                     combination |= synth_switch(first + wave) << wave;
-                combination = (combination + steps) % 8;
-                if (combination < 0)
-                    combination += 8;
+                combination = waveform_step(combination, steps);
                 for (int wave = 0; wave < 3; wave++)
                     synth_set_switch(first + wave, combination >> wave & 1);
                 switch_nudge_on = combination >> (switch_nudge - first) & 1;
@@ -2819,6 +2846,8 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         else if (page != menu_page)
             alt_page = 0;
         else if (page == PAGE_LFO_TRIGGER) // its key again: the mode or the one shot's cycles (Arp Up-Dn picks the LFO here)
+            alt_page = !alt_page;
+        else if (page == PAGE_SYS_HOLD)
             alt_page = !alt_page;
         if (page == PAGE_CYCLE)
             cycle_env = menu_page == PAGE_CYCLE ? (cycle_env + 1) % 4 : synth_env_select() ? synth_env_select() + 1 : 0;
@@ -3136,7 +3165,11 @@ static int host_setting_set(int id, int value)
         cc_out_sent[id == SET_CC_OUT_B] = -1; // the value goes out again on the new number
         break;
     case SET_DISPLAY_HOLD: store_set_midi_out(STORE_DISPLAY_HOLD, value); break;
-    case SET_QUIET_BEAT: store_set_midi_out(STORE_PANEL_FLAGS, value); break;
+    case SET_QUIET_BEAT: {
+        int flags = store_midi_out(STORE_PANEL_FLAGS);
+        store_set_midi_out(STORE_PANEL_FLAGS, (flags & ~1) | value);
+        break;
+    }
     case SET_ENV_SCALE: synth_set_env_time_scale(value); break;
     case SET_OSC_VARIATION: synth_set_osc_variation(value); break;
     default:
@@ -4330,6 +4363,7 @@ int main(void)
 
     panel_gpio_init();
     panel_init();
+    panel_set_brightness((uint8_t)((store_panel_brightness() * 15 + 4) / 9));
     display_led(LED_POWER, 1);
     show_edit_layer();
 
