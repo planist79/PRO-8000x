@@ -1,6 +1,6 @@
 # PRO-8000: user manual
 
-For PRO-8000 0.11.7, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
+For PRO-8000 0.11.8, an alternative firmware for the Behringer PRO-800, flashed through the synth's own bootloader.
 It's an independent project, not affiliated with Behringer or Music Tribe. It exists because Music Tribe, Behringer's
 parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board
@@ -397,7 +397,7 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
 - **Drift** (Settings key 0 `drFt`, 0-99): each voice's pitch (up to 15 cents) and cutoff (up to a semitone) wander
   slowly at random, so stacked notes and unison breathe like an old poly.
 - **Oscillator variation** (Shift + FREQ A, or the web page; per patch, 0-99): adds a fixed, repeatable pitch offset to each voice's two
-  oscillators, up to 10 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
+  oscillators, up to 35 cents either way. Zero leaves the autotuned pitches unchanged; unlike Drift, the offsets do
   not wander.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.

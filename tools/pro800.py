@@ -1477,7 +1477,7 @@ def setting_text(i, v):
     if i == SETTING_NAMES.index("env-scale"):
         return at(["standard", "gentle", "gentlest"], v)
     if i == SETTING_NAMES.index("osc-variation"):
-        return "off" if v == 0 else f"{v}% (up to ±10 cents)"
+        return "off" if v == 0 else f"{v}% (up to ±35 cents)"
     if i == 92:
         return "1 octave" if v == 0 else f"{v + 1} octaves"
     if i == 93:

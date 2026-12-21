@@ -1,6 +1,6 @@
 # PRO-8000 panel and parameter reference
 
-Quick reference for PRO-8000 firmware 0.11.7 and later. The complete operating guide is in
+Quick reference for PRO-8000 firmware 0.11.8 and later. The complete operating guide is in
 [MANUAL.md](MANUAL.md).
 
 ## Panel controls
@@ -8,7 +8,7 @@ Quick reference for PRO-8000 firmware 0.11.7 and later. The complete operating g
 | Control | Function |
 |---|---|
 | ADSR knobs | Edit the selected layer's amp and filter envelopes; with Shift held, edit Env 4 and Env 3. |
-| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch; 99 reaches up to ±10 cents. |
+| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch; 99 reaches up to ±35 cents. |
 | FINE | Oscillator B fine tune, ±100 cents. Shift + FINE sets pitch-bend range. |
 | LFO FREQ / AMOUNT | Rate and depth for the selected LFO. Shift selects its delay and fade-in. |
 | GLIDE | Glide time. Shift selects per-voice Drift. |
@@ -43,7 +43,7 @@ survive patch changes.
 |---|---|---|---|
 | Filter ATT / DEC / SUS / REL | `E3-A` … | Env 3 stages | As the envelope knobs |
 | Amp ATT / DEC / SUS / REL | `E4-A` … | Env 4 stages | As the envelope knobs |
-| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±10 cents |
+| FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±35 cents |
 | LFO FREQ | `dLY` | Selected LFO delay | 0-99 |
 | LFO AMOUNT | `FAdE` | Selected LFO fade-in | 0-99 |
 | GLIDE | `drFt` | Per-voice pitch and cutoff drift | 0-99 |

@@ -3154,7 +3154,7 @@ function unisonVoicesKnob() {
 }
 function oscVariationKnob() {
   const e = settingKnob("oscVariation", "Oscillator variation",
-    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±10 cents",
+    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±35 cents",
     u => u === 0 ? "off" : `${Math.round(u * 99)}%`);
   e.dataset.needs = "oscVariation";
   return e;

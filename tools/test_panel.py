@@ -6227,21 +6227,22 @@ class OscillatorVariation(PanelTest):
         self.s.ms(10)
         self.assertEqual(self.pitch_cvs(), varied)
 
-    def test_full_amount_is_two_and_a_half_times_the_former_maximum(self):
+    def test_full_amount_reaches_35_cents_across_the_voice_profile(self):
         self.s.setting("drift", 0)
-        self.s.note(60)
+        for note in range(60, 68):
+            self.s.note(note)
         self.s.ms(20)
-        standard = self.pitch_cvs()
-        self.s.setting("osc-variation", 40)
-        self.s.ms(10)
-        at_old_max = self.pitch_cvs()
+        voices = self.s.gated()
+        self.assertEqual(len(voices), 8)
+        standard = self.s.cvs()
         self.s.setting("osc-variation", 99)
         self.s.ms(10)
-        at_new_max = self.pitch_cvs()
-        for base, old, new in zip(standard, at_old_max, at_new_max):
-            old_delta, new_delta = old - base, new - base
-            self.assertNotEqual(old_delta, 0)
-            self.assertAlmostEqual(new_delta / old_delta, 99 / 40, delta=0.15)
+        varied = self.s.cvs()
+        cents = [
+            abs(varied[cv + voice] - standard[cv + voice]) / CV_PER_SEMITONE * 100
+            for voice in voices for cv in (CV_OSC_A1, CV_OSC_B1)
+        ]
+        self.assertAlmostEqual(max(cents), 35, delta=0.5)
 
     def test_amount_is_saved_with_the_patch(self):
         self.s.setting("osc-variation", 73)
