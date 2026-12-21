@@ -18,7 +18,7 @@ the chip's memory layout, and the packer that turns a firmware image into an upd
 > Back up your patches first, and know the way back:
 > [Updating, recovery and going back to stock](#updating-recovery-and-going-back-to-stock).
 
-PRO-8000 replaces the stock PRO-800 firmware. Same front panel, different engine:
+PRO-8000x replaces the stock PRO-800 firmware. Same front panel, different engine:
 
 - two layers (split, stack or by MIDI channel);
 - two LFOs per layer with nine shapes (a programmable step pattern and noise among them), clock sync and per-voice
@@ -1222,7 +1222,7 @@ page's other changes (settings, buttons, presets loading) leave the display as i
 |---|---|
 | **Sound** | On top, the synth's own faceplate: oscillators, poly-mod, LFO-MOD (with a rotary for LFO 1's nine shapes), noise, glide, filter (its Env select switch is the keyboard-tracking switch, as on the synth: down, middle and up make the four ADSR knobs edit the filter envelope, Env 3 or Env 4; it follows the synth's switch, and a click holds until you move that), amplifier, Macro 1 (M TUNE) and volume, with knurled knobs and bat-lever switches laid out as on the synth. Values show under the pointer, or always with the Values switch. The filter and the amplifier each have a **Velocity** knob, first in their envelope row: the depth of the edit layer's route Velocity → Cutoff (−99 to +99; negative closes the filter on harder notes) and Velocity → VCA (0 to 99). That's the same route the mod matrix lists and MOD ASSIGN edits, kept nowhere else, so all three agree and the ring on the Cutoff knob follows. At 0 it reads `off` and plays nothing, and the route stays in the mod matrix at 0 for 5 s, keeping its slot and any Both mark if you turn back; then it's removed. Turning creates it; a double-click takes it off the same way (0, not the init sound's depth). With all 16 of the layer's routes in use, none at 0 and no route to turn, the status line says so and the knob stays where it was. A negative Velocity → VCA route (the mod matrix can make one) does nothing on its own, only taking back some of what another route into the VCA takes away, so the knob rests at 0 with the number in red and leaves the route as it is until you turn the knob up, which replaces it; the matrix's Range reads "none on its own". A route marked Both reads `both` beside its depth: it's one route, so turning it changes both layers' voices. Through 0 it stays as it is; 5 s at 0 removes it and its mark, and the status line says so, and turning up after that brings it back as this layer's alone. The other layer's Both route on the same destination reads `+L1` or `+L2`: it plays here too and this knob doesn't touch it. Links don't take routes: linked or not, layer 2's Velocity knobs are layer 2's own routes. A red arc around a knob is its modulation range: how far the edit layer's mod routes can move it from where it stands (both ways for sources that swing either side of the middle, one way for 0-to-1 sources); when two or more sources move one knob, each gets a thinner arc of its own under the scale, outer to inner in the routes' order, with the combined arc outside the scale; hover for the routes and what each adds in real units. Each oscillator section shows its waveform (as measured at the output: the enabled waves added at their own levels and pulse width, the saw falling), the filter section its response curve (above its knobs) and the envelope its ADSR knobs are editing, and the amplifier its envelope; under each envelope picture are its Mode menu (ADSR / DAHDSR / cycle / synced cycle), Trigger menu (key down / key up), Timing menu (seconds / note values), Curve menu, Delay and Hold knobs (DAHDSR), Cycles knob (cycling) and ⇆ to copy it from the other layer (in the filter section they follow the Env select switch). Below it, "Beyond the panel": Env 3 and Env 4 (picture, Mode, knobs, ⇆), LFO 1 and LFO 2 (shape, rate, amount, delay and fade, sync, retrigger, Cycles knob for a one shot, routing, depth bars to VCA / cutoff / pitch A and B / PWM, the step grid for the Steps shape; LFO 1's rate, amount, shape and routing are also on the faceplate), voice settings (layers, filter keytracking, voice mode and note priority, drift, scale and root, morph, Mutate, bend, detune), the mod matrix (the titles of Voice, Mod matrix and Sequencer fold their sections away, open by default, and the browser remembers; Via multiplies a route: source × via × depth, by a number from 0.01 to 8, 1 being plain, or by any source but Fixed, so depth 99 via 0.25 into an LFO rate is exactly one octave and via 2 into a pitch is ±48 semitones, and the mod wheel as Via brings a route in as you push it; a source that swings both ways flips the route's direction, and a macro can't be the Via of a route into a macro. Past their ends levels simply stop, pitch stops being in tune and then stops, and rates and times stop at 256× either way. Changing a route's source or destination swaps it at once, in its row; Remove sets a route to 0; a row at 0 plays nothing, its Range says so, and it goes after 5 s, or its slot goes to a new route if the table's otherwise full; the slider moves a depth in whole steps, and the number beside it takes steps of 0.1, typed or with the arrow keys, so depth 53.5 is there for a pitch that falls between 53 and 54 (the panel shows the tenths and sets whole numbers: VALUE takes 53.5 to 54 or to 53, and a whole number set there, or with the slider, replaces the tenths); each route's Range in the destination's own units: semitones or cents of pitch, semitones of cutoff, a × factor on a time, per cent of a level, and for a cutoff or a time where that takes the knob from where it stands; an LFO rate's Range is the rates it reaches, in Hz or, when the LFO is synced, in note values such as 1/4 – 1/64, with the octaves under them; with a knob for each macro's offset: its ring is what the routes into the macro can add, the text beside it what feeds and what it drives) and the sequencer. Drag a knob up and down (shift: fine), scroll over it or use the arrow keys; double-click resets it. The red screen shows the last control you touched and the patch; click the patch's name there to rename it (Enter or clicking away saves it to the slot, Escape leaves it). Layer 1 / Layer 2 are in the header; knobs, depth bars and the mod matrix edit that layer. It follows the synth about once a second; moving a control puts that knob in pickup on the panel. Amber knobs are shared by both layers (mixer levels, noise, resonance, PW A / B, poly-mod osc B, volume). |
 | **Device cheat sheet** | How to reach everything this firmware adds from the synth's own panel: the remapped buttons, the display, patches, layers, LFOs, envelopes, mod assign with its source keys and destinations, the settings menu, MIDI and recovery, and what's web-only. |
-| **Patches** | Load, save the current sound to any slot, rename, clear, export one patch as a `.p8p` file and import it into any slot, back up all 128 as a `.bin` and restore that file over every slot. Kind and the scan say "stock or unreadable" for anything neither empty nor ours (a stock patch and a damaged record read the same). Restore everything on memory holding stock or unreadable data and no patches asks for a format first; on empty, never-formatted memory it works and marks the memory as PRO-8000's. Save here, Import and the JSON box's save check the slot on the synth first, and ask if it holds something or doesn't answer. **In one go:** format the patch memory, copy the whole factory bank into the empty slots, or install the preset bank (73 sounds into P1-P66 and P75-P81, from the page's own copy, or a bank file such as the release's `pro8000-presets-<version>.json`; a bank pasted or opened in the JSON box installs too), each after a confirmation. Empty slots are hidden unless "show empty slots" is ticked. **Sound as JSON:** the current sound as JSON in the preset files' format (`presets/README.md`: knobs 0-99, buttons, settings, routes, LFO step patterns, the sequence, the morph target, by the `pro800` tool's names): show it in the text box, copy it, or download it as a `.json` file. Paste JSON into the box (or open a `.json` file, such as one of `presets/`) to load it into the sound: it starts from the init sound and sets what the JSON names, after checking every name and range, and settings the connected firmware hasn't got are left out with a note. Then save it into a slot with its name. A file from here installs with `presets/install.sh` too. Copy factory sounds into empty slots. |
+| **Patches** | Load, save the current sound to any slot, rename, clear, export one patch as a `.p8p` file and import it into any slot, back up all 128 as a `.bin` and restore that file over every slot. Kind and the scan say "stock or unreadable" for anything neither empty nor ours (a stock patch and a damaged record read the same). Restore everything on memory holding stock or unreadable data and no patches asks for a format first; on empty, never-formatted memory it works and marks the memory as PRO-8000x's. Save here, Import and the JSON box's save check the slot on the synth first, and ask if it holds something or doesn't answer. **In one go:** format the patch memory, copy the whole factory bank into the empty slots, or install the preset bank (73 sounds into P1-P66 and P75-P81, from the page's own copy, or a bank file such as the release's `pro8000-presets-<version>.json`; a bank pasted or opened in the JSON box installs too), each after a confirmation. Empty slots are hidden unless "show empty slots" is ticked. **Sound as JSON:** the current sound as JSON in the preset files' format (`presets/README.md`: knobs 0-99, buttons, settings, routes, LFO step patterns, the sequence, the morph target, by the `pro800` tool's names): show it in the text box, copy it, or download it as a `.json` file. Paste JSON into the box (or open a `.json` file, such as one of `presets/`) to load it into the sound: it starts from the init sound and sets what the JSON names, after checking every name and range, and settings the connected firmware hasn't got are left out with a note. Then save it into a slot with its name. A file from here installs with `presets/install.sh` too. Copy factory sounds into empty slots. |
 | **Play** | An on-screen keyboard (also playable from the computer keyboard), and a MIDI router that forwards another MIDI input, such as the Ableton Move, to the synth. The browser remembers the router's input and its clock box, and routes again whenever that input is there (after a reload, or when it's plugged back in); choose (off) to forget it. |
 | **System** | Firmware version, timing, autotune and the tuning tables, knob pickup on or off (0.9.3), and the Init sound: the built-in one or your init patch (0.10.0). |
 | **Panel mapping** | The developer tools used to map the panel. |
@@ -1251,9 +1251,9 @@ too.
 **The easy way is the [installer page](https://klaine.github.io/pro-8000/editor/install.html)** (Chrome or Edge on a
 computer). It sees what the synth is running and walks through the rest, asking you to hold 0 and 7 only if it has to:
 
-- **Install PRO-8000:** flashes the current release, and if you want, initialises the patch memory and installs the
+- **Install PRO-8000x:** flashes the current release, and if you want, initialises the patch memory and installs the
   preset bank. Coming from stock, it first saves a memory image, your only copy of your stock patches.
-- **Back to stock:** fixes the patch memory while PRO-8000 still runs, flashes stock 1.4.6 from a file you provide
+- **Back to stock:** fixes the patch memory while PRO-8000x still runs, flashes stock 1.4.6 from a file you provide
   (see step 3 below for where SynthTribe keeps it on a Mac; this site can't share Behringer's firmware), and tells you
   what's left to do on the synth. On Windows SynthTribe leaves no file to provide, so fix the patch memory from the web
   editor and flash with SynthTribe itself (step 3, route 1).
@@ -1275,7 +1275,7 @@ The rest of this section is the same thing by hand, with the command-line tool.
   appear, nothing was flashed: restart the MIDI service or replug the USB cable, then run the `flash` command it prints.
 - **By hand:** `build/pro800 update-mode --yes` restarts the synth into its bootloader. It erases flash sector 4, so the
   synth stays there until it gets a firmware (without `--yes` nothing is sent and the tool says this). The way back is
-  `build/pro800 flash <file.syx> --yes`, with PRO-8000 or a stock firmware `.syx`.
+  `build/pro800 flash <file.syx> --yes`, with PRO-8000x or a stock firmware `.syx`.
 - **If a firmware won't start:** hold buttons **0 and 7** while switching on to reach the bootloader. Then flash
   any firmware `.syx` with `build/pro800 flash <file.syx> --yes` or Behringer's SynthTribe. The bootloader can't be
   overwritten from here.
@@ -1308,19 +1308,19 @@ bootloader takes a fresh header without a power-cycle: close other MIDI software
 ### Going back to the stock firmware
 
 The installer page does steps 2 to 4 for you. By hand, do these steps in order. **Fix the patch memory (step 2) before you flash stock (step 3):** the stock firmware can't
-read PRO-8000's patches, and the step 2 tools only work while PRO-8000 is running.
+read PRO-8000x's patches, and the step 2 tools only work while PRO-8000x is running.
 
 **What has been tested:** one synth went back to stock 1.4.6 by route A and by route B in step 2, each time with
 route 2 in step 3. On that synth the SynthTribe route (route 1) has failed every time on a Mac but worked on Windows,
 so read its note first.
 
-**1. Save your PRO-8000 sounds (optional).** Open the [web editor](https://klaine.github.io/pro-8000/editor/) in Chrome
-or Edge, go to the Patches tab and click **Back up everything**. Only PRO-8000 can read this file, so it is useful only
-if you come back to PRO-8000 later: **Restore everything** on the same tab writes it back.
+**1. Save your PRO-8000x sounds (optional).** Open the [web editor](https://klaine.github.io/pro-8000/editor/) in Chrome
+or Edge, go to the Patches tab and click **Back up everything**. Only PRO-8000x can read this file, so it is useful only
+if you come back to PRO-8000x later: **Restore everything** on the same tab writes it back.
 
-**2. Fix the patch memory.** Choose one route. Leave the synth switched on, running PRO-8000.
+**2. Fix the patch memory.** Choose one route. Leave the synth switched on, running PRO-8000x.
 
-- **Route A: you saved a full EEPROM image of your synth before you first installed PRO-8000** (with `pro800 eeprom`).
+- **Route A: you saved a full EEPROM image of your synth before you first installed PRO-8000x** (with `pro800 eeprom`).
   This puts back your stock patches and settings exactly. It needs a Mac and the command-line tool: clone this
   repository, run `scripts/tools.sh`, then run:
 
@@ -1333,7 +1333,7 @@ if you come back to PRO-8000 later: **Restore everything** on the same tab write
   block fails or the read-back differs, it says the memory is half old, half new: run `eeprom-write` again, or
   `format --yes` and go on by route B.
 
-- **Route B: you have no image.** Your original stock patches can't be brought back from the synth, because PRO-8000
+- **Route B: you have no image.** Your original stock patches can't be brought back from the synth, because PRO-8000x
   overwrote them. In the web editor's Patches tab, click **Format the patch memory**. Every slot becomes empty, which
   is also how the stock firmware stores an empty slot. The 100 factory sounds stay in the EEPROM, and step 4 brings
   them back. If you kept `.syx` patch backups from before installing, you can load them after step 4.
@@ -1344,14 +1344,14 @@ the synth by USB. Switch it off, hold buttons **0** and **7**, and switch it on.
 the bootloader is ready, so let go of the buttons. Then choose a route.
 
 - **Route 1: SynthTribe.** Open Behringer's SynthTribe, go to **Update**, and start the update. It downloads the
-  current stock firmware itself. It may show the PRO-8000 version number or `0.0.0` as the current firmware; that's
+  current stock firmware itself. It may show the PRO-8000x version number or `0.0.0` as the current firmware; that's
   normal. Clicking update changes the display to `UPDA`.
 
   *On Windows this seems to work:* SynthTribe 2.6.7 on Windows 11, started after the synth was already showing `boot`,
   put 1.4.6 back on our synth. Only that one version and computer have been tried, so check the result in step 4.
 
   *On a Mac it has never finished on our synth* (SynthTribe 3.2.4, macOS 26, Chrome closed): the bar stays at 0% or 1%
-  and the display stays on `UPDA`. PRO-8000 isn't running at that point, so the cause isn't in its code. If the bar
+  and the display stays on `UPDA`. PRO-8000x isn't running at that point, so the cause isn't in its code. If the bar
   hasn't moved after 2 minutes, quit SynthTribe, switch the synth off and on with 0 and 7 held again, and use route 2.
   The stalled attempt does no harm.
 
@@ -1376,7 +1376,7 @@ also answers version requests, so a number alone doesn't prove the flash worked:
 After route B, the synth is out of tune and its slots are empty, so a key plays a plain saw with the filter open.
 Finish it like this:
 
-1. Press **Tune** and let it finish. It takes longer than PRO-8000's Tune, going voice by voice.
+1. Press **Tune** and let it finish. It takes longer than PRO-8000x's Tune, going voice by voice.
 2. Press **Settings**, then **0**, then **0** again to confirm the factory reset. Don't switch off during it.
 3. The 100 factory sounds are back in the first 100 slots, starting with "Organ I". The other 300 slots stay empty.
 4. The reset also returns the system settings to their defaults. The MIDI channel goes back to `DIPS`, so set it again
@@ -1384,8 +1384,8 @@ Finish it like this:
 
 **If it goes wrong:** the bootloader can't be overwritten. If the tool says `MIDI port "PRO 800" not found`, wait a few
 seconds and run it again. If the display stays on `boot` after a flash or shows `noFW`, switch the synth off and on,
-then go back to step 3. To return to PRO-8000 at any point, enter the bootloader the same way and
-flash a PRO-8000 `.syx` from the [releases](https://github.com/klaine/pro-8000/releases).
+then go back to step 3. To return to PRO-8000x at any point, enter the bootloader the same way and
+flash a PRO-8000x `.syx` from the [releases](https://github.com/planist79/PRO-8000x/releases).
 
 ## Known limitations
 

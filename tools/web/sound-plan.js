@@ -31,7 +31,7 @@ const SETTINGS = ["lfo1Sync", "lfo1Trigger", "layers", "split", "keytrack", "lfo
 const SET_ID = Object.fromEntries(SETTINGS.map((n, i) => [n, i]));
 const READ_ONLY = 4; // envSelect, presetMode, patch, morph: the end of the 54 reply
 
-// The EEPROM's global block (src/store.c): its magic is what says the memory is PRO-8000's
+// The EEPROM's global block (src/store.c): its magic is what says the memory is PRO-8000x's
 const GLOBAL_ADDRESS = 0x1F400, GLOBAL_MAGIC = [0x50, 0x38, 0x47, 0x31]; // "P8G1"
 
 // A patch name as the bytes 59 takes: what the slot reads back afterwards

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRO-8000 Editor</title>
+<title>PRO-8000x Editor</title>
 <style>
   /* A dark hardware panel (after the Crest editor): charcoal sections with silkscreen labels, black knobs with a
      lit arc, white-capped faders, red LED buttons and a red LED screen like the PRO-800's display. */
@@ -446,7 +446,7 @@
 </head>
 <body class="offline">
 <header>
-  <a class="brand" href="https://klaine.github.io/pro-8000/" title="The guides and this editor online"><span class="logo">PRO·8000</span><span class="tagline">custom firmware</span></a>
+  <a class="brand" href="https://klaine.github.io/pro-8000/" title="The guides and this editor online"><span class="logo">PRO·8000x</span><span class="tagline">custom firmware</span></a>
   <div class="screen" aria-live="polite"><div id="scr-top">pro 8000</div><div id="scr-big">not connected</div><div id="scr-editrow" hidden><span id="scr-label"></span><input id="scr-edit" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Patch name" placeholder="(no name)"></div><div id="scr-sub"></div></div>
   <div class="hdr-group" id="patch-step">
     <button type="button" id="patch-prev" aria-label="Previous patch" title="the previous patch, as VALUE on the panel: an empty slot gives the init sound, and P1 goes round to P128">◀</button>
@@ -706,7 +706,7 @@
     <div class="row" id="bank-row">
       <button id="bank-format" title="every slot empty, with its sequence; back up first">Format the patch memory</button>
       <button id="bank-factory" title="the 100 sounds the PRO-800 shipped with, into the empty slots in order">Copy the whole factory bank</button>
-      <button id="bank-presets" title="the PRO-8000 preset bank, 73 sounds into P1-P66 and P75-P81">Install the preset bank</button>
+      <button id="bank-presets" title="the PRO-8000x preset bank, 73 sounds into P1-P66 and P75-P81">Install the preset bank</button>
       <button id="bank-open" title="a preset bank file, such as the release's pro8000-presets-….json">Install a bank file…</button>
       <input type="file" id="bank-file" accept=".json,application/json" hidden>
       <span class="msg" id="bank-msg"></span>
@@ -897,7 +897,7 @@
   </section>
 </div>
 </main>
-<footer class="disclaimer">PRO-8000 is wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your synth or your patches. Not affiliated with Behringer or Music Tribe. <a href="https://klaine.github.io/pro-8000/#experimental">The disclaimer</a></footer>
+<footer class="disclaimer">PRO-8000x is wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your synth or your patches. Not affiliated with Behringer or Music Tribe. <a href="https://klaine.github.io/pro-8000/#experimental">The disclaimer</a></footer>
 <script src="params.js"></script>
 <script src="sound-plan.js"></script>
 <script>
@@ -1071,7 +1071,7 @@ async function connect() {
     if (installerBusy) return;
     if (!ours) {
       letGoOfSynth();
-      status.textContent = "The synth isn't running PRO-8000 (it's in its bootloader or on stock), so this tab stays off it. Use the Installer.";
+      status.textContent = "The synth isn't running PRO-8000x (it's in its bootloader or on stock), so this tab stays off it. Use the Installer.";
       status.className = "bad";
       return;
     }
@@ -3378,7 +3378,7 @@ function buildPanel() {
   // the faceplate, as on the synth
   face.append(
     h("div", { class: "brandplate" },
-      h("div", {}, h("div", { class: "sub" }, "Analog 8-voice polyphonic synthesizer"), h("div", { class: "model" }, "PRO-8000"),
+      h("div", {}, h("div", { class: "sub" }, "Analog 8-voice polyphonic synthesizer"), h("div", { class: "model" }, "PRO-8000x"),
         h("div", { class: "sub dim" }, "custom firmware")),
       h("span", { class: "legend", title: "one wire on the voice board, or one control on the panel: the same for both layers" },
         h("i"), "Shared by both layers"),
@@ -4469,11 +4469,11 @@ async function restoreEverything(file) {
     } else if (record.slice(0, 512).every(b => !b)) empty++;
     else other++;
   }
-  if (!ours) { msg("patch-msg", `${file.name} holds no PRO-8000 patches. Nothing was written.`, "bad"); return; }
+  if (!ours) { msg("patch-msg", `${file.name} holds no PRO-8000x patches. Nothing was written.`, "bad"); return; }
   await scanSlots();
   if (slots.length < 128) return;
   if (needsFormatFirst(slots)) {
-    msg("patch-msg", "The memory holds stock or unreadable data and no PRO-8000 patches: press Format the patch memory first, then restore", "bad"); return;
+    msg("patch-msg", "The memory holds stock or unreadable data and no PRO-8000x patches: press Format the patch memory first, then restore", "bad"); return;
   }
   if (!confirm(`Replace every slot with ${file.name} (${ours} patches, ${empty} empty${other ? `, ${other} in another format` : ""})? What's in the slots now is overwritten: use Back up everything first if you want to keep it.`)) return;
   let written = 0;
@@ -4491,7 +4491,7 @@ async function restoreEverything(file) {
   }
   const marked = await markMemoryOurs();
   await scanSlots();
-  if (!marked) { msg("patch-msg", `restored ${file.name}, but the memory isn't marked as PRO-8000's yet, so the synth won't keep its last patch or settings: save any patch once`, "bad"); return; }
+  if (!marked) { msg("patch-msg", `restored ${file.name}, but the memory isn't marked as PRO-8000x's yet, so the synth won't keep its last patch or settings: save any patch once`, "bad"); return; }
   msg("patch-msg", `restored ${file.name}: ${written} slots changed, the others already matched. The sound playing stays until you load a patch.`, "ok");
 }
 

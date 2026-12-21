@@ -1,6 +1,6 @@
-# PRO-8000 panel and parameter reference
+# PRO-8000x panel and parameter reference
 
-Quick reference for PRO-8000 firmware 0.11.9 and later. The complete operating guide is in
+Quick reference for PRO-8000x firmware 0.11.9 and later. The complete operating guide is in
 [MANUAL.md](MANUAL.md).
 
 ## Panel controls

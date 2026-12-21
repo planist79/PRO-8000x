@@ -9,7 +9,7 @@ This fork focuses on extending sound possibilities and direct front-panel contro
 ##
 
 
-Original:
+Original PRO-8000 firmware description:
 
 PRO-8000 is an alternative firmware for the Behringer PRO-800 (STM32F446), flashed through the synth's own
 bootloader. Written from scratch for this hardware, with GliGli's p600fw (Prophet-600 firmware) as the reference for

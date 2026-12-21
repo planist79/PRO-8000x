@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRO-8000 Installer</title>
+<title>PRO-8000x Installer</title>
 <style>
   /* The editor's dark panel, one column */
   :root {
@@ -82,13 +82,13 @@
 </head>
 <body>
 <header>
-  <a class="logo" href="https://klaine.github.io/pro-8000/">PRO<b>·</b>8000</a>
+  <a class="logo" href="https://klaine.github.io/pro-8000/">PRO<b>·</b>8000x</a>
   <nav><a href="./">Editor</a><a href="https://github.com/klaine/pro-8000/blob/main/MANUAL.md#updating-recovery-and-going-back-to-stock">Manual</a></nav>
 </header>
 <main>
   <section>
     <h1>Installer</h1>
-    <p class="dim">Installs PRO-8000 on a Behringer PRO-800 over USB, sets up its patch memory, or takes it back to the stock firmware. Works in Chrome or Edge on a computer.</p>
+    <p class="dim">Installs PRO-8000x on a Behringer PRO-800 over USB, sets up its patch memory, or takes it back to the stock firmware. Works in Chrome or Edge on a computer.</p>
     <div class="row">
       <button class="primary" id="connect">Connect to the synth</button>
       <span id="state" class="dim">Not connected</span>
@@ -98,7 +98,7 @@
 
   <section id="choose" hidden>
     <div class="tasks">
-      <label class="task"><input type="radio" name="task" value="install"><b id="task-install-title">Install PRO-8000</b><span class="small dim">Firmware, patch memory and the preset bank</span></label>
+      <label class="task"><input type="radio" name="task" value="install"><b id="task-install-title">Install PRO-8000x</b><span class="small dim">Firmware, patch memory and the preset bank</span></label>
       <label class="task"><input type="radio" name="task" value="stock"><b>Back to stock</b><span class="small dim">Stock firmware 1.4.6 from a file you provide</span></label>
     </div>
   </section>
@@ -135,11 +135,11 @@
     <div class="group" id="stock-memory">
       <b>Patch memory</b>
       <p class="small dim" id="stock-memory-now"></p>
-      <label class="option"><input type="radio" name="stock-memory" value="format"><span>Empty it<span class="small dim" style="display:block">Stock can't read PRO-8000's patches. The 100 factory sounds stay in the memory, and stock's factory reset brings them back.</span></span></label>
-      <label class="option"><input type="radio" name="stock-memory" value="image"><span>Write back the image from this synth<span class="small dim" style="display:block">Brings back your stock patches and settings, from an image saved before PRO-8000 changed them.</span></span></label>
+      <label class="option"><input type="radio" name="stock-memory" value="format"><span>Empty it<span class="small dim" style="display:block">Stock can't read PRO-8000x's patches. The 100 factory sounds stay in the memory, and stock's factory reset brings them back.</span></span></label>
+      <label class="option"><input type="radio" name="stock-memory" value="image"><span>Write back the image from this synth<span class="small dim" style="display:block">Brings back your stock patches and settings, from an image saved before PRO-8000x changed them.</span></span></label>
       <div class="row" id="image-row-stock" style="margin:6px 0 0 28px" hidden><button class="small image-open">Choose the image…</button></div>
       <p class="note" id="image-note-stock"></p>
-      <label class="option" id="stock-keep"><input type="radio" name="stock-memory" value="keep"><span>Leave it as it is<span class="small dim" style="display:block">It holds no PRO-8000 data, so stock can read it.</span></span></label>
+      <label class="option" id="stock-keep"><input type="radio" name="stock-memory" value="keep"><span>Leave it as it is<span class="small dim" style="display:block">It holds no PRO-8000x data, so stock can read it.</span></span></label>
     </div>
   </section>
 
@@ -176,7 +176,7 @@
 
   <details><summary class="small">Details: what was sent and answered</summary><div id="log"></div></details>
 </main>
-<footer>PRO-8000 is wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Flashing unofficial firmware may void the synth's warranty. Not affiliated with Behringer or Music Tribe. Tested on one synth, on a Mac.</footer>
+<footer>PRO-8000x is wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Flashing unofficial firmware may void the synth's warranty. Not affiliated with Behringer or Music Tribe. Tested on one synth, on a Mac.</footer>
 <input type="file" id="file-firmware" accept=".syx" hidden><input type="file" id="file-stock" hidden><input type="file" id="file-image" accept=".bin" hidden>
 
 <script src="sound-plan.js"></script>
@@ -276,7 +276,7 @@ async function identify() {
 }
 
 function stateText(s) {
-  if (s.kind === "pro8000") return `Running PRO-8000 ${s.version}`;
+  if (s.kind === "pro8000") return `Running PRO-8000x ${s.version}`;
   if (s.kind === "stock") return `Running the stock firmware ${s.version}`;
   if (s.quiet) return "Not answering. If it's tuning, wait 30 seconds and press Look again. If the display shows boot, it's in the bootloader, but something else may be using MIDI: quit it first.";
   if (s.kind === "bootloader") return "In the bootloader, ready for a firmware";
@@ -340,10 +340,10 @@ async function readSlots() {
 const slotsOf = kind => slots ? slots.filter(k => k === kind).length : 0;
 const slotsFull = () => slots ? slots.filter(k => k !== 0).length : 0;
 function memoryText() {
-  if (state.kind === "stock") return "It holds your stock patches. PRO-8000 can't read them, so it needs initialising, and an image keeps a copy.";
-  if (state.kind === "bootloader") return "It can't be read from the bootloader. If you are coming from stock, choose Initialise. If this is PRO-8000, you can leave it.";
+  if (state.kind === "stock") return "It holds your stock patches. PRO-8000x can't read them, so it needs initialising, and an image keeps a copy.";
+  if (state.kind === "bootloader") return "It can't be read from the bootloader. If you are coming from stock, choose Initialise. If this is PRO-8000x, you can leave it.";
   if (!slots) return "";
-  if (state.memory === "fresh") return "It still holds the stock firmware's data, your stock patches included: PRO-8000 hasn't taken it over yet.";
+  if (state.memory === "fresh") return "It still holds the stock firmware's data, your stock patches included: PRO-8000x hasn't taken it over yet.";
   const other = PATCH_COUNT - slotsOf(0) - slotsOf(1);
   return `${slotsOf(1)} patches, ${slotsOf(0)} empty slots` + (other ? `, ${other} stock or unreadable.` : ".");
 }
@@ -373,7 +373,7 @@ async function refresh() {
   render();
 }
 
-// What a first install wants, and what leaves a working PRO-8000 alone
+// What a first install wants, and what leaves a working PRO-8000x alone
 function applyDefaults() {
   if (!radio("task")) setRadio("task", "install");
   const first = state.kind === "stock" || (state.kind === "pro8000" && state.memory === "fresh");
@@ -397,14 +397,14 @@ function render() {
   const task = radio("task");
   const install = ready && task === "install", stock = ready && task === "stock";
   $("options-install").hidden = !install; $("options-stock").hidden = !stock;
-  if (firmware) $("task-install-title").textContent = `Install PRO-8000 ${firmware.version}`;
+  if (firmware) $("task-install-title").textContent = `Install PRO-8000x ${firmware.version}`;
 
   // install
   const running8000 = state.kind === "pro8000";
-  const forced = !running8000; // stock or the bootloader: the memory steps need PRO-8000, so it goes on first
+  const forced = !running8000; // stock or the bootloader: the memory steps need PRO-8000x, so it goes on first
   $("do-flash").disabled = forced;
   if (forced) $("do-flash").checked = true;
-  $("flash-label").textContent = firmware ? `Flash PRO-8000 ${firmware.version}` : "Flash the firmware";
+  $("flash-label").textContent = firmware ? `Flash PRO-8000x ${firmware.version}` : "Flash the firmware";
   $("flash-sub").textContent = running8000 && firmware && state.version === firmware.version ? " (already running this version)" : "";
   $("flash-sub").style.display = "inline";
   note("firmware-note", firmwareProblem, "bad");
@@ -436,7 +436,7 @@ function render() {
   const imageNote = install ? "image-note-install" : "image-note-stock";
   if (memoryOp === "image" && imageFile) {
     const notStock = stock && hasGlobalBlock(imageFile.bytes);
-    note(imageNote, notStock ? `${imageFile.name} holds PRO-8000 data, so stock can't read it. Use the image saved before PRO-8000 changed the memory.`
+    note(imageNote, notStock ? `${imageFile.name} holds PRO-8000x data, so stock can't read it. Use the image saved before PRO-8000x changed the memory.`
       : `${imageFile.name}: 128 kB`, notStock ? "bad" : "ok");
     if (notStock) imageFile.refused = true; else delete imageFile.refused;
   } else note(imageNote, "");
@@ -474,9 +474,9 @@ function renderReview(ready, install, stock, memoryOp) {
   if (install) {
     if ($("do-flash").checked) {
       if (!firmware) why = "No firmware to flash: choose a file.";
-      else items.push(state.kind === "stock" ? `Replaces the stock firmware with PRO-8000 ${firmware.version}. The way back is on this page.`
-        : state.kind === "bootloader" ? `Flashes PRO-8000 ${firmware.version}.`
-        : `Flashes PRO-8000 ${firmware.version}. Any changes to the current sound that you haven't saved are lost.`);
+      else items.push(state.kind === "stock" ? `Replaces the stock firmware with PRO-8000x ${firmware.version}. The way back is on this page.`
+        : state.kind === "bootloader" ? `Flashes PRO-8000x ${firmware.version}.`
+        : `Flashes PRO-8000x ${firmware.version}. Any changes to the current sound that you haven't saved are lost.`);
     }
     if ($("do-save").checked) items.push("Saves a memory image: you'll choose where when you press Start.");
     if (radio("memory") === "format") danger.push(state.kind === "bootloader" ? "Empties every patch slot, whatever is in them."
@@ -492,7 +492,7 @@ function renderReview(ready, install, stock, memoryOp) {
       else items.push(`Installs ${bankList().length} presets into ${bankRange()}.`);
     }
     if (!items.length && !danger.length && !why) why = "Nothing to do: choose something above.";
-    if (state.kind !== "pro8000" && radio("memory") === "image" && $("do-flash").checked === false) why = "The memory can only be written while PRO-8000 runs.";
+    if (state.kind !== "pro8000" && radio("memory") === "image" && $("do-flash").checked === false) why = "The memory can only be written while PRO-8000x runs.";
   } else {
     if (!stockFile) why = "Choose the stock firmware file first.";
     else items.push(`Replaces the firmware with stock ${stockFile.version}.`);
@@ -505,7 +505,7 @@ function renderReview(ready, install, stock, memoryOp) {
         else if (imageFile.refused) why = "That image can't go back to stock.";
       }
     }
-    if (state.kind === "bootloader") items.push("The memory can't be touched from the bootloader. If it holds PRO-8000 patches, stock will show them as damaged until you run stock's factory reset.");
+    if (state.kind === "bootloader") items.push("The memory can't be touched from the bootloader. If it holds PRO-8000x patches, stock will show them as damaged until you run stock's factory reset.");
     if (state.kind === "stock" && stockFile) items.push("The synth already runs stock: this only flashes it again.");
   }
   $("changes").innerHTML = "";
@@ -821,9 +821,9 @@ function finish(install, memoryOp, presets) {
   const paragraphs = [];
   const editor = document.createElement("p");
   if (install) {
-    paragraphs.push(`The synth is running PRO-8000 ${state.version}.`);
+    paragraphs.push(`The synth is running PRO-8000x ${state.version}.`);
     if (memoryOp === "image") paragraphs.push("Switch the synth off and on now, so it reads the memory you just wrote.");
-    if (state.memory === "fresh" && !presets && memoryOp === "keep") paragraphs.push("Its memory still holds the stock firmware's data, which PRO-8000 shows as stock or unreadable slots. Initialise it here when you're ready, after saving an image if you want your stock patches back one day.");
+    if (state.memory === "fresh" && !presets && memoryOp === "keep") paragraphs.push("Its memory still holds the stock firmware's data, which PRO-8000x shows as stock or unreadable slots. Initialise it here when you're ready, after saving an image if you want your stock patches back one day.");
     if (presets) paragraphs.push(`${bankList().length} presets are in ${bankRange()}, and the synth is on the first of them.`);
     editor.innerHTML = 'Next: the <a href="./">editor</a>. Its Patches tab can also copy the 100 factory sounds into empty slots.';
     paragraphs.push(editor);
@@ -831,11 +831,11 @@ function finish(install, memoryOp, presets) {
   } else {
     paragraphs.push(`The synth is running the stock firmware ${state.version}. Check that it plays: it should show a patch number such as A-13.`);
     paragraphs.push("Finish on the synth:");
-    const steps = ["Press Tune and let it finish. It takes longer than PRO-8000's Tune, going voice by voice."];
+    const steps = ["Press Tune and let it finish. It takes longer than PRO-8000x's Tune, going voice by voice."];
     if (memoryOp === "format") steps.push("Press Settings, then 0, then 0 again to confirm the factory reset. Don't switch off during it. The 100 factory sounds come back in the first 100 slots.",
       "The reset also returns the system settings to their defaults. The MIDI channel goes back to DIPS, so set it again if your MIDI source plays on one channel.");
     paragraphs.push(list(steps));
-    if (savedImage) paragraphs.push("Only PRO-8000 can read your saved image: keep it if you might come back. This page can write it back after installing PRO-8000 again.");
+    if (savedImage) paragraphs.push("Only PRO-8000x can read your saved image: keep it if you might come back. This page can write it back after installing PRO-8000x again.");
     resultBox("ok", "Back on stock", paragraphs, !!savedImage);
   }
 }
@@ -894,7 +894,7 @@ $("file-stock").onchange = async e => {
   stockFile = null;
   try {
     const f = await parseUpdate(await file.arrayBuffer());
-    if (f.major === 0) throw new Error(`it's PRO-8000 ${f.version}, not the stock firmware`);
+    if (f.major === 0) throw new Error(`it's PRO-8000x ${f.version}, not the stock firmware`);
     stockFile = f;
     if (f.sha === STOCK_TESTED.sha) note("stock-note", `${file.name}: stock firmware ${f.version}, the exact file this page was tested with.`, "ok");
     else note("stock-note", `${file.name}: a stock firmware update, version ${f.version}, but not the ${STOCK_TESTED.version} file this page was tested with. It should work; the bootloader checks it as it arrives.`, "warn");
@@ -918,7 +918,7 @@ async function loadBundled() {
     const r = await fetch("firmware.syx", { cache: "no-cache" });
     if (!r.ok) throw new Error(r.status);
     firmware = await parseUpdate(await r.arrayBuffer());
-    if (firmware.major !== 0) throw new Error("not PRO-8000");
+    if (firmware.major !== 0) throw new Error("not PRO-8000x");
   } catch (e) { firmware = null; firmwareProblem = "No firmware next to this page: choose a .syx from the releases (or run scripts/build.sh, then scripts/web.sh)."; }
   try {
     const r = await fetch("presets.json", { cache: "no-cache" });

@@ -10064,7 +10064,7 @@ class WebInstaller(unittest.TestCase):
         self.assertIn("Another installer tab", out["afterwards"])
         self.assertEqual(out["tooSoon"], 0, "the port gets its rest first")
         self.assertGreater(out["resumed"], 100, "then it looks at the synth again, slots too")
-        self.assertIn("PRO-8000", out["end"])
+        self.assertIn("PRO-8000x", out["end"])
         self.assertEqual(out["slots"], 128)
         self.assertGreater(out["asks"], 5, "it keeps asking while busy")
 

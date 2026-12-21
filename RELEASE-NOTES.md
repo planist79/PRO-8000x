@@ -1,4 +1,4 @@
-# PRO-8000 release notes
+# PRO-8000x release notes
 
 ## 0.11.9
 
