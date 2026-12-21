@@ -4,6 +4,24 @@ PRO-8000x is a community fork of Klaine’s PRO-8000 firmware for the Behringer 
 Klaine created the original engine and the features that were already present in that release; the additions made in
 this repository are listed separately below. See [Klaine's original repository](https://github.com/klaine/pro-8000).
 
+<img width="480" height="83" alt="image" src="https://github.com/user-attachments/assets/d592778e-285e-4bd4-bfe0-153fd5096faa" />
+
+Features added in PRO-8000x
+
+- Round Robin voice allocation 
+- Fixed-time glide mode
+- Direct mod-matrix route editing 
+- Envelope time scaling (patch-stored)
+- Oscillator variation per-voice (patch-stored)
+- Oscillator randomness per-note (patch-stored)
+- Modulation destinations for both oscillator-variation settings
+- Voice-stealing policies per layer: Standard, First, Last, Highest, Lowest, Softest and Loudest (patch-stored)
+- More: added panel shortcuts, change display/LED brightness, ...
+
+
+
+
+
 ## Klaine's original PRO-8000 firmware
 
 Klaine's PRO-8000 is an alternative firmware for the Behringer PRO-800 (STM32F446), flashed through the synth's own
