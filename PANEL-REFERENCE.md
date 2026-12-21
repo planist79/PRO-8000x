@@ -1,9 +1,20 @@
-# PRO-8000x panel and parameter reference
+# PRO-8000 / PRO-8000x panel and parameter reference
 
-Quick reference for PRO-8000x firmware 0.11.9 and later. The complete operating guide is in
-[MANUAL.md](MANUAL.md).
+Quick reference for the combined PRO-8000x 0.11.9 firmware. Klaine's original PRO-8000 supplies the underlying panel
+and engine; the entries below include this fork's additions. The [manual](MANUAL.md) explains the lineage.
 
-## Panel controls
+## PRO-8000x additions
+
+- Round Robin voice allocation, editing displayed switches with VALUE, and display timing fixes.
+- Fixed-time glide, direct editing of existing mod routes, waveform-combination cycling, and patch-stored envelope
+  time scaling.
+- Patch-stored oscillator variation (`oVAr`) and bounded per-note random offsets (`orAn`), with panel shortcuts,
+  settings access and modulation destinations.
+- A 10-step shared display/LED brightness setting and shorter mod-route number display.
+
+See [release notes](RELEASE-NOTES.md) for the version-by-version history.
+
+## Combined panel controls
 
 | Control | Function |
 |---|---|

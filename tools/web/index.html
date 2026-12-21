@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRO-8000x Editor</title>
+<title>PRO-8000x Editor · Klaine PRO-8000 fork</title>
 <style>
   /* A dark hardware panel (after the Crest editor): charcoal sections with silkscreen labels, black knobs with a
      lit arc, white-capped faders, red LED buttons and a red LED screen like the PRO-800's display. */
@@ -446,7 +446,7 @@
 </head>
 <body class="offline">
 <header>
-  <a class="brand" href="https://klaine.github.io/pro-8000/" title="The guides and this editor online"><span class="logo">PRO·8000x</span><span class="tagline">custom firmware</span></a>
+  <a class="brand" href="https://klaine.github.io/pro-8000/" title="Klaine's original firmware guides and the editor online"><span class="logo">PRO·8000</span><span class="tagline">Klaine · PRO-8000x extensions</span></a>
   <div class="screen" aria-live="polite"><div id="scr-top">pro 8000</div><div id="scr-big">not connected</div><div id="scr-editrow" hidden><span id="scr-label"></span><input id="scr-edit" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Patch name" placeholder="(no name)"></div><div id="scr-sub"></div></div>
   <div class="hdr-group" id="patch-step">
     <button type="button" id="patch-prev" aria-label="Previous patch" title="the previous patch, as VALUE on the panel: an empty slot gives the init sound, and P1 goes round to P128">◀</button>
@@ -897,7 +897,7 @@
   </section>
 </div>
 </main>
-<footer class="disclaimer">PRO-8000x is wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your synth or your patches. Not affiliated with Behringer or Music Tribe. <a href="https://klaine.github.io/pro-8000/#experimental">The disclaimer</a></footer>
+<footer class="disclaimer">PRO-8000x is a fork of Klaine's PRO-800 firmware. The original engine is Klaine's work; this fork's additions are listed in its <a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">release notes</a>. Wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your synth or your patches. Not affiliated with Behringer or Music Tribe. <a href="https://klaine.github.io/pro-8000/#experimental">The disclaimer</a></footer>
 <script src="params.js"></script>
 <script src="sound-plan.js"></script>
 <script>
@@ -3379,7 +3379,7 @@ function buildPanel() {
   face.append(
     h("div", { class: "brandplate" },
       h("div", {}, h("div", { class: "sub" }, "Analog 8-voice polyphonic synthesizer"), h("div", { class: "model" }, "PRO-8000x"),
-        h("div", { class: "sub dim" }, "custom firmware")),
+        h("div", { class: "sub dim" }, "Klaine's PRO-800 · PRO-8000x fork")),
       h("span", { class: "legend", title: "one wire on the voice board, or one control on the panel: the same for both layers" },
         h("i"), "Shared by both layers"),
       lever("Values", () => showValues, on => {

@@ -1,19 +1,14 @@
 # PRO-8000x
 
-PRO-8000x is built on and extending Klaine’s great PRO-8000 firmware for the Behringer PRO-800 synth.
-This fork focuses on extending sound possibilities and direct front-panel control.
+PRO-8000x is a community fork of Klaine’s PRO-8000 firmware for the Behringer PRO-800, based on upstream v0.10.5.
+Klaine created the original engine and the features that were already present in that release; the additions made in
+this repository are listed separately below. See [Klaine's original repository](https://github.com/klaine/pro-8000).
 
+## Klaine's original PRO-8000 firmware
 
-##
-##
-##
-
-
-Original PRO-8000 firmware description:
-
-PRO-8000 is an alternative firmware for the Behringer PRO-800 (STM32F446), flashed through the synth's own
-bootloader. Written from scratch for this hardware, with GliGli's p600fw (Prophet-600 firmware) as the reference for
-how the analog side behaves. It's an independent project, not affiliated with Behringer or Music Tribe.
+Klaine's PRO-8000 is an alternative firmware for the Behringer PRO-800 (STM32F446), flashed through the synth's own
+bootloader. Klaine wrote it for this hardware, using GliGli's p600fw (Prophet-600 firmware) as a reference for how
+the analog side behaves. It is an independent project, not affiliated with Behringer or Music Tribe.
 
 It exists because Music Tribe, Behringer's parent company, published
 [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer): the main-board
@@ -28,7 +23,7 @@ chip's memory layout, and the packer that turns a firmware image into an update 
 > Back up your patches first, and know the way back: hold 0 and 7 at power-up to reach the bootloader and flash the
 > stock firmware.
 
-**Online** (GitHub Pages):
+**Klaine's original online documentation** (GitHub Pages):
 
 - [How the firmware works](https://klaine.github.io/pro-8000/how-it-works.html): a guided tour with diagrams, from the
   circuit board up.
@@ -41,13 +36,13 @@ chip's memory layout, and the packer that turns a firmware image into an update 
 
 The user manual is [MANUAL.md](MANUAL.md).
 
-**Features**
+**Features inherited from Klaine's PRO-8000 v0.10.5**
 
 - **Bitimbral:** two layers (split, stack, or by MIDI channel), selected with Seq 1 / Seq 2, with knob pickup.
   Or one sound with a voice per MIDI channel: eight mono channels, or MPE with per-note bend, pressure and CC 74.
   - Layer 2 can link its filter, any envelope or either LFO to layer 1, and a mod route can play on both layers.
-- **LFOs:** two per layer, with eight shapes (triangle, square, ramps, sine, sample & hold, drift, and a 1-16 step
-  pattern for trance gates, edited on the web page).
+- **LFOs:** two per layer, with the original shapes (triangle, square, ramps, sine, sample & hold, drift, and a 1-16
+  step pattern for trance gates, edited on the web page).
   - Sync to MIDI clock in 15 divisions; a delay and fade-in per LFO, per voice.
   - Retrigger free, on the first key, on every key, per voice (poly LFOs), or one shot for 1-99 cycles.
 - **Envelopes:** four per voice, ADSR or DAHDSR (a delay and a hold), with analog, linear or swell curves and
@@ -55,18 +50,18 @@ The user manual is [MANUAL.md](MANUAL.md).
   (Sync Source) is held.
   - Each one starts on key down or key up, and can cycle (attack, hold, fall, rest) endlessly or for 1-99 cycles.
   - Stage times in seconds, or in note values (1/32 to 8 bars) at the clock's tempo.
-- **Shift:** a second layer on the knobs (oscillator variation on FREQ A up to ±35 cents, per-note random oscillator offsets on FREQ B up to ±10 cents, LFO delay and fade, drift, detune, bend range, macro offsets, CC
+- **Shift:** a second layer on the knobs (LFO delay and fade, drift, detune, bend range, macro offsets, CC
   numbers, the MIDI channel, knob pickup on or off) and buttons (compare, undo, quick save, layer copy, settings pages, panic).
   Hold Settings for the system menu (MIDI channel, pickup, CC A / B, clock, your init patch, MIDI out, how long an edit
-  stays on the display, shared display/LED brightness, the beat LED); hold Perf
+  stays on the display, the beat LED); hold Perf
   for the init sound or your own init patch. VALUE fine-adjusts the knob on the display, a tenth at a time.
 - **Mod matrix:** 16 routes per layer, assigned from the panel in three steps (source, destination, depth: MOD
   ASSIGN on Arp Assign) and browsed by number, with two macros that are destinations and sources at once.
   - 30 sources: LFOs (either side of the middle, or 0 to 1), envelopes, velocity and release velocity, mod wheel,
     aftertouch, pitch bend, pedal, two assignable CCs, CC 74 (timbre), gate, random, a slow drift, note, voice number,
     a fixed 1, the sequencer's four lanes, the arp note's position and the macros.
-  - 52 destinations: pitch, cutoff, the VCA, mixer and pulse widths, every envelope stage, glide, detune, volume,
-    the LFOs' amounts, rates and routings, morph, the macros, Arp Chaos, chord voicing, two CCs out, and both oscillator controls.
+  - 50 destinations: pitch, cutoff, the VCA, mixer and pulse widths, every envelope stage, glide, detune, volume,
+    the LFOs' amounts, rates and routings, morph, the macros, Arp Chaos, chord voicing and two CCs out.
 - **Autotune:** within about a cent across C1-C8. The tables are stored in the EEPROM.
 - **Oscillator tuning modes:** each oscillator on each layer can use semitone steps, octave steps, continuous tuning,
   or a fixed C1-C8 pitch that still responds to pitch bend and modulation (hold Seq 1 or Seq 2 and turn the FREQ
@@ -75,8 +70,7 @@ The user manual is [MANUAL.md](MANUAL.md).
   swing, clock sync), with up to four automation lanes as mod sources; edited on the web page, with a piano roll.
   Steps can play chords of up to three notes, and each note can hold on its own, so a long bass runs under short notes.
 - **Expression and play:** per-voice poly aftertouch, mono / legato / poly per layer with note priority, a sustain
-  pedal, a MIDI CC for every knob, program change, analog-style drift, fixed and random patch-adjustable oscillator variation,
-  scale quantize, and patch morph (any mod
+  pedal, a MIDI CC for every knob, program change, analog-style drift, scale quantize, and patch morph (any mod
   source fades every knob towards another patch). The sequencer has probability, ratchets and an arpeggiator.
   - Chord memory, per layer: hold a chord and turn Unison on, and every key plays it; the Chord voicing destination
     walks it through its inversions.
@@ -93,6 +87,22 @@ The user manual is [MANUAL.md](MANUAL.md).
 - **A browser editor (WebMIDI):** sound, mod matrix, patches, factory bank, backup, tuning, plus a keyboard and a
   MIDI router.
 
+## PRO-8000x additions since upstream v0.10.5
+
+These are additions made in this fork, not features authored by the upstream project:
+
+- **0.11.0:** Round Robin voice allocation, VALUE editing of displayed switches, and fixes for display timing after
+  VALUE edits and for LFO-shape display timing in Stay mode.
+- **0.11.1-0.11.4:** Fixed-time glide, direct editing of existing mod routes, panel/display improvements, complete
+  waveform-combination cycling, and patch-stored envelope time scaling.
+- **0.11.5-0.11.8:** Deterministic patch-stored oscillator variation (`oVAr`), its panel/editor/NRPN access, and
+  increases to its range from ±4 to ±35 cents at 99; a 10-step shared display/LED brightness setting and shorter
+  mod-route number display.
+- **0.11.9:** Bounded per-note random oscillator offsets (`orAn`), with panel, settings-menu and modulation access.
+
+See the [full fork release notes](RELEASE-NOTES.md) for the version-by-version changes. For the original feature
+history, see [Klaine's v0.10.5 release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
+
 Read **[MANUAL.md](MANUAL.md)** for how to use it, and [NOTES.md](NOTES.md) for the hardware research,
 measurements and backlog.
 
@@ -101,8 +111,9 @@ shortcuts and button combinations.
 
 ## How it works
 
-The short version of the [How the firmware works](https://klaine.github.io/pro-8000/how-it-works.html) guide, which
-has the interactive figures.
+The [technical guide](https://klaine.github.io/pro-8000/how-it-works.html) describes the inherited PRO-8000 firmware
+architecture. The details below explain the combined firmware; fork-only behavior is listed above and in the release
+notes.
 
 ### A digital brain for analog voices
 
@@ -386,5 +397,6 @@ has stalled on a Mac (3.2.4) but seems to work on Windows (2.6.7).
 ## Licence
 
 MIT, see `LICENSE`. GliGli's p600fw (GPL v3) served as a reference for the analog side's behaviour; none of its code is
-in this firmware, which is written from scratch for the STM32F446. Music Tribe's packer and the schematic in
+in this firmware. Klaine's original PRO-8000 firmware was written from scratch for the STM32F446; this fork extends that
+codebase. Music Tribe's packer and the schematic in
 `reference/` are third-party and stay out of the repository.

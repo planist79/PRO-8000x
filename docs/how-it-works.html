@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How the Firmware Works · PRO-8000x</title>
-<meta name="description" content="A guided tour of PRO-8000x, the custom PRO-800 firmware: how an ARM chip turns knobs and MIDI notes into the voltages that play eight analog voices.">
+<title>How Klaine's PRO-8000 Firmware Works · PRO-8000x Fork</title>
+<meta name="description" content="How Klaine's original PRO-8000 firmware controls the analog voice board, and where the PRO-8000x fork adds features.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23160705'/%3E%3Cpath d='M5 21 L11 11 L16 21 L21 11 L27 21' fill='none' stroke='%23ff5b3d' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!--STYLE-->
 <!--COMMON-->
@@ -20,23 +20,24 @@
 </defs></svg>
 
 <header class="topbar">
-  <a class="brand" href="index.html"><span class="logo">PRO<b>·</b>8000x</span><span class="sub">custom firmware</span></a>
+  <a class="brand" href="index.html"><span class="logo">PRO<b>·</b>8000</span><span class="sub">Klaine · PRO-8000x fork</span></a>
   <nav>
     <a href="how-it-works.html" aria-current="page">How it works</a>
     <a href="sound-design.html">Sound design</a>
     <a href="editor/">Editor</a>
-    <a href="https://github.com/klaine/pro-8000">Source</a>
+    <a href="https://github.com/klaine/pro-8000">Klaine's source</a>
+    <a href="https://github.com/planist79/PRO-8000x">PRO-8000x fork</a>
   </nav>
   <button class="theme-btn" type="button" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </header>
 
 <div class="hero">
-  <div class="kicker">PRO-8000x 0.10.0 · technical tour</div>
-  <h1>How the firmware works</h1>
-  <p class="lede">The PRO-800 makes its sound with eight fully analog voices. This firmware is the brain that plays them: it reads your hands and your MIDI, does the maths, and sets the voltages that the analog circuits follow. Here's how, from the circuit board up.</p>
+  <div class="kicker">Klaine's PRO-8000 v0.10.5 foundation · PRO-8000x 0.11.9</div>
+  <h1>How the original firmware works</h1>
+  <p class="lede">This guide describes the architecture first developed by Klaine for the PRO-800: it reads the panel and MIDI, calculates control voltages, and steers eight analog voices. PRO-8000x inherits that design; fork-only additions are listed in the <a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">release notes</a>.</p>
   <p class="note-sm">Built on what Music Tribe, Behringer's parent company, published in <a href="https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer">PRO800-Firmware-Packer</a>: the main-board <a href="https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer/blob/main/Schematics/PRO800_Main_Schematics.pdf">schematic</a> and the packer that turns a firmware into an update the synth's bootloader accepts.</p>
   <p class="note-sm risk"><b>Wildly experimental:</b> use it at your own risk, with no liability if it harms your hardware. <a href="index.html#experimental">The disclaimer</a></p>
-  <div class="meta"><span class="chip">STM32F446 · 168 MHz</span><span class="chip">Written from scratch in C</span><span class="chip">No operating system</span><span class="chip">About 110 kB</span></div>
+  <div class="meta"><span class="chip">STM32F446 · 168 MHz</span><span class="chip">Original C firmware by Klaine</span><span class="chip">No operating system</span><span class="chip">Inherited analog-control architecture</span></div>
 </div>
 
 <div class="layout">
@@ -330,7 +331,7 @@
       <li><b>MIDI arrives.</b> The chip's serial port (UART4) receives the three bytes at MIDI's 31,250 baud and queues them; the loop puts them back together into one message, including running status, where a keyboard leaves out repeated status bytes. Notes from USB arrive already packaged, and both go through the same code from here on.</li>
       <li><b>The sequencer looks first.</b> If the patch's sequence is switched on for that key's layer, the key starts or transposes the sequence instead of playing a note directly.</li>
       <li><b>A voice is chosen.</b> The layer mode decides which layer (or both) gets the note; that layer's voice mode (poly, round robin, mono or legato) and note priority decide which voice. Round robin rotates through the layer's voices for each note. In the per-channel modes (eight mono channels, MPE) the MIDI channel picks the voice directly. With Unison on and a chord stored for the layer (chord memory), the key takes a voice for each of the chord's notes, transposed to it. The voice records the note, its velocity and a fresh random value, and its four envelopes start.</li>
-      <li><b>The engine works out pitch in semitones.</b> For every voice it adds up the gliding note, pitch bend, LFOs, mod routes, unison spread and drift; the slow parts once a pass, the envelope and LFO parts in every tick. Each oscillator can use semitone steps, octave steps, a continuous ±36-semitone offset, or a fixed C1-C8 base pitch. Fixed ignores the played note but still responds to bend and modulation. If a scale is set, the note or fixed pitch with common modulation snaps to it. The patch's optional oscillator variation adds a deterministic per-voice/per-oscillator offset; `orAn` adds independent bounded random offsets sampled at note-on and held for that note. Zero on both adds nothing. Oscillator A also adds the poly-mod envelope.</li>
+      <li><b>The inherited engine works out pitch in semitones.</b> For every voice it adds up the gliding note, pitch bend, LFOs, mod routes, unison spread and drift; the slow parts once a pass, the envelope and LFO parts in every tick. Each oscillator can use semitone steps, octave steps, a continuous ±36-semitone offset, or a fixed C1-C8 base pitch. Fixed ignores the played note but still responds to bend and modulation. If a scale is set, the note or fixed pitch with common modulation snaps to it. <b>PRO-8000x additions:</b> the patch's `oVAr` value adds a deterministic per-voice/per-oscillator offset, while `orAn` samples bounded random offsets at note-on and holds them for that note. Zero on both adds nothing. Oscillator A also adds the poly-mod envelope.</li>
       <li><b>The tuning table turns semitones into a number.</b> Each of the 16 oscillators and 8 filters has its own measured table (next section).</li>
       <li><b>Sample and hold.</b> The number goes onto the right capacitor, and the analog oscillator follows it.</li>
     </ol>
@@ -635,7 +636,7 @@
   <span class="sec-num">10</span>
   <h2>MIDI in and out: USB, SysEx and the 5-pin sockets</h2>
   <div class="prose">
-    <p>The USB driver is written from scratch for the chip's USB hardware and shows up as a standard class-compliant MIDI device. It reports Behringer's own IDs, the name "PRO 800" and the same serial number the stock firmware used, so a Mac treats it as the device it already knows. Notes play on any channel, or on the one set with Shift + NOISE or the web page. Controllers set parameters through a <strong>CC map</strong>: the default one, the stock PRO-800's numbers, or your own, any CC to any parameter, stored system-wide. <strong>NRPN</strong> reaches every parameter, buttons and settings included, by a number fixed from 0.10.0 on.</p>
+    <p>Klaine's original USB driver was written from scratch for the chip's USB hardware and shows up as a standard class-compliant MIDI device. It reports Behringer's own IDs, the name "PRO 800" and the same serial number the stock firmware used, so a Mac treats it as the device it already knows. Notes play on any channel, or on the one set with Shift + NOISE or the web page. Controllers set parameters through a <strong>CC map</strong>: the default one, the stock PRO-800's numbers, or your own, any CC to any parameter, stored system-wide. <strong>NRPN</strong> reaches every parameter, buttons and settings included, by a number fixed from 0.10.0 on.</p>
     <p>When MIDI comes faster than the main loop takes it, the driver stops accepting USB packets until there's room for a whole one. The computer's MIDI driver holds on to them meanwhile, so a burst of any size arrives whole and in order, with clock ticks waiting in the same queue. Autotune is the exception: about 25 s is too long to hold a computer up, and the notes would be stale by then, so while it runs the driver keeps accepting and throws away what doesn't fit, and the clock keeps its ticks.</p>
     <p>Everything beyond notes and controllers travels as <strong>SysEx</strong>, MIDI's "system exclusive" messages. They start with Behringer's header <code>F0 00 20 32 00 01 24 00</code>, then a command byte. For example, <code>08 00</code> asks for the firmware version, and the synth answers <code>09 00 00 0A 00</code> (0.10.0: one byte for each part of the version, so a minor version of 10 is <code>0A</code>). The firmware understands dozens of commands: read or set any parameter or setting, read the panel, list, load, save and rename patches, import factory sounds, read and write mod routes, the sequence, the chord and the CC map, undo a load, run autotune, report timing, read the last crash's record, the two DAC probes, and a probe of the engine's state (held keys, voices, switch overrides).</p>
     <p>The <strong>5-pin MIDI IN</strong> socket works too, from 0.7.6. Its opto-isolator feeds the chip's UART4 serial port, which receives at MIDI's 31,250 baud and interrupts on every byte. Clock ticks go straight to the clock, timestamped like USB's; everything else is queued and turned into the same packets USB delivers. It carries notes, controllers, pressure, bend, program changes and clock, so a keyboard with a MIDI out plays the synth with no computer. SysEx stays on USB.</p>
@@ -747,7 +748,7 @@
 </div>
 
 <footer class="site">
-  PRO-8000x, firmware for the Behringer PRO-800 · documentation for 0.11.9 · <a href="https://github.com/klaine/pro-8000">Source on GitHub</a> ·
+  Original PRO-8000 by Klaine · PRO-8000x fork documentation for 0.11.9 · <a href="https://github.com/klaine/pro-8000">Original source</a> · <a href="https://github.com/planist79/PRO-8000x">Fork source</a> ·
   <a href="index.html">Home</a><a href="sound-design.html">Sound design →</a>
   <br>Wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Not affiliated with Behringer or Music Tribe.
 </footer>
