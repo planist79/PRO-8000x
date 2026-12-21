@@ -16,6 +16,7 @@ Features added in PRO-8000x
 - Oscillator randomness per-note (patch-stored)
 - Modulation destinations for both oscillator-variation settings
 - Voice-stealing policies per layer: Standard, First, Last, Highest, Lowest, Softest and Loudest (patch-stored)
+- Adjustable Note Number center, optional linked filter and envelope variation, and expanded panel controls
 - More: added panel shortcuts, change display/LED brightness, ...
 
 
@@ -119,6 +120,8 @@ These are additions made in this fork, not features authored by the upstream pro
 - **0.11.9:** Bounded per-note random oscillator offsets (`OrAn`), with panel, settings-menu and modulation access.
 - **0.12.0:** Add patch-stored voice-stealing policies; document deterministic Round Robin allocation; reduce
   `OvAr` to ±20 cents and `OrAn` to ±4 cents at 99, with updated panel names and variation tables.
+- **0.12.1:** Add a per-layer Note Number center, optional linked filter and envelope variation, and panel access
+  to Both/Via route editing, individual LFO/envelope copying, scale, morph, note priority and unison voices.
 
 See the [full fork release notes](RELEASE-NOTES.md) for the version-by-version changes. For the original feature
 history, see [Klaine's v0.10.5 release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
@@ -387,13 +390,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/PRO-8000x-v0.12.0.syx --yes
+build/pro800 install build/PRO-8000x-v0.12.1.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install PRO-8000x-v0.12.0.syx --yes
+python tools/pro800.py install PRO-8000x-v0.12.1.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

@@ -4,6 +4,28 @@ PRO-8000x is a fork based on Klaine's original PRO-8000 v0.10.5. This file recor
 inherited engine and upstream feature history are documented in
 [Klaine's original release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
 
+## 0.12.1
+
+- **Note Number center:** Set a patch-stored MIDI note center independently for each layer (Settings key 4,
+  `n.Ct`, VALUE or a played key). It applies to Note Number as a source and as Via; a Both route uses its owning
+  layer's center. Existing patches default to middle C. Chord voicing continues to use the original key.
+- **Linked filter variation (`FL2O`):** Optionally link filter cutoff variation to `OvAr` and `OrAn`, with a fixed
+  per-voice offset of up to ±20 cents and an independent note-held random offset of up to ±4 cents.
+- **Linked envelope variation (`EN2O`):** Optionally vary all four envelopes' seconds-based stage times by up to
+  ±5% per voice plus an independent note-held random offset up to ±1%. Sustain and tempo-synced timings are unchanged.
+  Both variation options are patch-stored, off by default and accessible from Settings key 9, the editor and tools.
+- **More panel settings:** Settings key 4 now provides scale, root, morph target and morph source; key 9 provides
+  note priority and unison voice count. Morph source editing replaces that layer's Morph routes with one at depth 99.
+- **Route Both and Via on the panel:** While editing a route, Shift + 1 toggles Both; Shift + 2 selects numeric Via,
+  source Via or depth. Changes are staged until accepted; Preset cancels.
+- **Copy individual groups:** In the LFO or envelope Settings pages, Shift + Seq 1/2 copies the selected LFO or
+  envelope to that layer. LFO copying preserves unrelated routes and reports `FULL` without changing the target if
+  there is insufficient space.
+- Update the editor, both MIDI tools, JSON sound import/export, preset validation, manual and panel reference. Correct
+  the displayed `OrAn` range in the editor and tools to match the ±4-cent maximum introduced in 0.12.0.
+- Firmware, MIDI-tool and browser behavior were tested in simulation; this release has **not** been tested on a
+  physical synth. Back up your patches before updating.
+
 ## 0.12.0
 
 - Add patch-stored voice-stealing policies per layer: Standard, First, Last, Highest, Lowest, Softest and Loudest.

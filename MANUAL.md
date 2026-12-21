@@ -6,7 +6,7 @@ maintained in this repository.
 
 <img width="864" height="1152" alt="image" src="https://github.com/user-attachments/assets/2b7e75fc-c523-4211-a332-bc1c1861bd70" />
 
-This manual covers the combined firmware in PRO-8000x 0.12.0. The original engine and features from Klaine's
+This manual covers the combined firmware in PRO-8000x 0.12.1. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
 The original firmware is independent of Behringer and Music Tribe. The project exists in part because Music Tribe,
 Behringer's parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
@@ -27,7 +27,8 @@ The original PRO-8000 engine, including its layers, LFOs, envelopes, mod matrix,
 editor, is Klaine's work. The upstream [v0.10.5 release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5)
 documents that baseline. This fork adds Round Robin voice allocation, panel and display behavior changes, fixed-time
 glide, direct editing of existing mod routes, patch-stored envelope scaling, deterministic oscillator variation
-(`OvAr`) and bounded per-note random variation (`OrAn`). See the release notes for the complete version history.
+(`OvAr`), bounded per-note random variation (`OrAn`), an adjustable Note Number center, linked filter and envelope
+variation, and expanded panel controls. See the release notes for the complete version history.
 
 The original PRO-800 firmware, as extended in PRO-8000x, replaces the stock PRO-800 firmware. Same front panel,
 different engine:

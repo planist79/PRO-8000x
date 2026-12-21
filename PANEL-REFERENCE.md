@@ -1,6 +1,6 @@
 # PRO-8000 / PRO-8000x panel and parameter reference
 
-Quick reference for the combined PRO-8000x 0.12.0 firmware. Klaine's original PRO-8000 supplies the underlying panel
+Quick reference for the combined PRO-8000x 0.12.1 firmware. Klaine's original PRO-8000 supplies the underlying panel
 and engine; the entries below include this fork's additions. The [manual](MANUAL.md) explains the lineage.
 
 ## PRO-8000x additions
@@ -11,6 +11,8 @@ and engine; the entries below include this fork's additions. The [manual](MANUAL
 - Patch-stored oscillator variation (`OvAr`) and bounded per-note random offsets (`OrAn`), with panel shortcuts,
   settings access and modulation destinations.
 - A 10-step shared display/LED brightness setting and shorter mod-route number display.
+- Adjustable per-layer Note Number center, optional linked filter and envelope variation, and panel access to
+  Both/Via route editing, individual LFO/envelope copying, scale, morph, note priority and unison voices.
 
 See [release notes](RELEASE-NOTES.md) for the version-by-version history.
 
@@ -81,7 +83,7 @@ survive patch changes.
 | Shift + Rec | Compare with the saved patch while Rec is held. |
 | Shift + Perf | Undo the last patch load or initialization; press again to redo. |
 | Shift + Preset | Save the current edit into the current patch slot. |
-| Shift + Seq 1 / Seq 2 | Copy the currently edited layer to the selected layer. |
+| Shift + Seq 1 / Seq 2 | Copy the currently edited layer to the selected layer; on Settings key 1, 2 or 6, copy only the selected LFO or envelope. |
 | Seq 1 / Seq 2 + FREQ A / FREQ B | Change that oscillator's tuning mode for the selected layer: Semitones, Octave, Free or Fixed. |
 | Rec + Seq 1 | Start or stop recording sequence steps from incoming MIDI. |
 | Arp Assign short press | Enter MOD ASSIGN. Touch a source, touch a destination, then use VALUE for depth; press Arp Assign to finish. |
