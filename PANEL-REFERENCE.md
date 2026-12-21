@@ -18,7 +18,7 @@ Quick reference for PRO-8000 firmware 0.11.7 and later. The complete operating g
 | NOISE | Noise level. Shift selects the MIDI receive channel (`ALL` or 1-16). |
 | PMOD FIL ENV | Poly-mod filter-envelope amount. Shift toggles knob pickup. |
 | M VOL / FIL ENV AMT | Main volume / filter-envelope amount. Shift edits the selected layer's Velocity-to-VCA / Velocity-to-Cutoff route. |
-| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles Saw, Triangle, Square, Saw+Triangle, Saw+Square, Triangle+Square, Off, then repeats; all three waves can still be enabled directly with their switches. On keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
+| VALUE | Changes a menu value, patch number, shape, switch or displayed knob value. On a waveform switch it cycles Saw, Triangle, Square, Saw+Triangle, Saw+Square, Triangle+Square, Saw+Triangle+Square, Off, then repeats. On keyboard tracking it cycles Off, Half and Full. Shift + VALUE moves through patches by tens in preset mode and uses the long-step behavior in menus. |
 | Sync Source | Shift: hold while using another control, or double-press quickly to latch/unlatch. |
 | Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
 | LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |

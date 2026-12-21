@@ -3071,7 +3071,7 @@ class SwitchNames(PanelTest):
         self.assertShows("P  1")
 
     def test_value_cycles_every_wave_combination_for_both_oscillators(self):
-        combinations = ((1, "S__"), (2, "_t_"), (4, "__Q"), (3, "St_"), (5, "S_Q"), (6, "_tQ"), (0, "oFF"))
+        combinations = ((1, "S__"), (2, "_t_"), (4, "__Q"), (3, "St_"), (5, "S_Q"), (6, "_tQ"), (7, "StQ"), (0, "oFF"))
         for osc, switches in (
             ("A", ("A_SAW", "A_TRI", "A_SQUARE")),
             ("b", ("B_SAW", "B_TRI", "B_SQUARE")),

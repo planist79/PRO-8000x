@@ -2202,7 +2202,7 @@ static int switch_value_adjustable(void)
 
 static int waveform_step(int current, int steps)
 {
-    static const uint8_t order[] = {1, 2, 4, 3, 5, 6, 0};
+    static const uint8_t order[] = {1, 2, 4, 3, 5, 6, 7, 0};
     int index = -1;
     for (int i = 0; i < (int)(sizeof order / sizeof order[0]); i++)
         if (order[i] == current)
