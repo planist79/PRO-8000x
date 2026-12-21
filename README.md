@@ -1,8 +1,7 @@
 # PRO-8000x
 
-Built on Klaine’s great PRO-8000 firmware for the Behringer PRO-800.
-This fork focuses on sound refinements and even more intuitive front-panel control.
-
+PRO-8000x is built on and extending Klaine’s great PRO-8000 firmware for the Behringer PRO-800 synth.
+This fork focuses on extending sound possibilities and direct front-panel control.
 
 
 ##
