@@ -4,6 +4,9 @@ PRO-8000x is a community fork of Klaine’s PRO-8000 firmware for the Behringer 
 Klaine created the original engine and the features that were already present in that release; the additions made in
 this repository are listed separately below. See [Klaine's original repository](https://github.com/klaine/pro-8000).
 
+<img width="780" height="135" alt="image" src="https://github.com/user-attachments/assets/d592778e-285e-4bd4-bfe0-153fd5096faa" />
+
+
 <img width="864" height="1152" alt="image" src="https://github.com/user-attachments/assets/2b7e75fc-c523-4211-a332-bc1c1861bd70" />
 
 
