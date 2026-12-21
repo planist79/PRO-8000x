@@ -26,7 +26,7 @@ const SETTINGS = ["lfo1Sync", "lfo1Trigger", "layers", "split", "keytrack", "lfo
   "midiSocket", "notesOut", "outChannel", "clockOut", "knobCc", "ccOutA", "ccOutB", "pcOut",
   // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 stay, 2-20 s), the
   // Sync Clock LED off the beat (1)
-  "displayHold", "quietBeat", "envScale",
+  "displayHold", "quietBeat", "envScale", "oscVariation", "oscRandom",
   "envSelect", "presetMode", "patch", "morph"];
 const SET_ID = Object.fromEntries(SETTINGS.map((n, i) => [n, i]));
 const READ_ONLY = 4; // envSelect, presetMode, patch, morph: the end of the 54 reply
@@ -87,7 +87,8 @@ const JN = {
     "lfo-to-filter", "vca", "a-level", "b-level", "noise", "resonance", "a-pw", "b-pw", "pmod-osc-b", "lfo-to-pw",
     "lfo-rate", "lfo2-amount", "lfo2-rate", "lfo2-to-pitch", "lfo2-to-filter", "lfo2-to-pw", "morph", "amp-att",
     "amp-dec", "amp-sus", "amp-rel", "fil-att", "fil-dec", "fil-sus", "fil-rel", "env3-att", "env3-dec", "env3-sus",
-    "env3-rel", "env4-att", "env4-dec", "env4-sus", "env4-rel", "glide", "detune", "volume", "macro1", "macro2", "arp-chaos", "chord-voicing", "cc-out-a", "cc-out-b"],
+    "env3-rel", "env4-att", "env4-dec", "env4-sus", "env4-rel", "glide", "detune", "volume", "macro1", "macro2",
+    "arp-chaos", "chord-voicing", "cc-out-a", "cc-out-b", "osc-variation", "osc-random"],
   shapes: ["tri", "square", "ramp-up", "ramp-down", "sine", "sh", "drift", "steps", "noise"],
   divisions: ["8bar", "4bar", "2bar", "1bar", "1/2", "1/4.", "1/4", "1/4T", "1/8.", "1/8", "1/8T", "1/16.", "1/16",
     "1/16T", "1/32"],
@@ -131,6 +132,7 @@ const JSON_SETTINGS = [
   ]),
   ["env-scale", "envScale", jOne(["standard", "gentle", "gentlest"])],
   ["osc-variation", "oscVariation", jInt(0, 99)],
+  ["osc-random", "oscRandom", jInt(0, 99)],
   ["bend", "bend", jInt(1, 12)], ["detune", "detune", jInt(0, 100)], ["unison-voices", "unisonVoices", jInt(2, 8)], ["drift", "drift", jInt(0, 99)],
   ["scale", "scale", jOne(["off", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harmonic-minor",
     "pentatonic-major", "pentatonic-minor", "blues", "whole-tone", "chromatic"])],

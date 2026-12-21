@@ -150,7 +150,7 @@
 
 // PRO-800 SysEx: F0 00 20 32 00 01 24 00 <data> F7
 static const uint8_t sysex_header[] = {0xF0, 0x00, 0x20, 0x32, 0x00, 0x01, 0x24, 0x00};
-#define SYSEX_MAX 235 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
+#define SYSEX_MAX 237 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
 
 static volatile uint32_t ms_ticks;
 static int direct_mode;
@@ -708,6 +708,10 @@ static const char *page_name(int page)
         return "dBrt";
     if (page >= PAGE_COUNT)
         return sys_page_names[page - PAGE_COUNT];
+    if (page == PAGE_VOICE && alt_page == 1)
+        return "oVAr";
+    if (page == PAGE_VOICE && alt_page == 2)
+        return "orAn";
     if (page == PAGE_CYCLE)
         return cycle_names[alt_page][cycle_env];
     if (page == PAGE_LAYERS && alt_page)
@@ -756,6 +760,8 @@ static int setting_count(int page)
                                            4, 100};           // the edit layer's voice mode, drift 0-99
     if (page == PAGE_DRIFT && alt_page)
         return GLIDE_MODE_COUNT;
+    if (page == PAGE_VOICE && alt_page)
+        return 100;
     if (page == PAGE_LFO_TRIGGER && alt_page)
         return 99; // 1-99 cycles
     if (page == PAGE_LAYERS && alt_page)
@@ -779,7 +785,12 @@ static int setting_get(int page)
     case PAGE_KEYTRACK: return synth_keytrack();
     case PAGE_BEND: return synth_bend_range() - 1;
     case PAGE_DETUNE: return synth_detune();
-    case PAGE_VOICE: return synth_voice_mode(synth_edit_layer()) & 3;
+    case PAGE_VOICE:
+        if (alt_page == 1)
+            return synth_osc_variation();
+        if (alt_page == 2)
+            return synth_osc_random();
+        return synth_voice_mode(synth_edit_layer()) & 3;
     case PAGE_DRIFT: return alt_page ? synth_glide_mode() : synth_drift();
     case PAGE_CYCLE: {
         int layer = synth_env_edit_layer(cycle_env);
@@ -822,7 +833,16 @@ static void setting_set(int page, int value)
     case PAGE_KEYTRACK: synth_set_keytrack(value); break;
     case PAGE_BEND: synth_set_bend_range(value + 1); break;
     case PAGE_DETUNE: synth_set_detune(value); break;
-    case PAGE_VOICE: { // the mode; the note priority stays (set it on the web page)
+    case PAGE_VOICE:
+        if (alt_page == 1) {
+            synth_set_osc_variation(value);
+            break;
+        }
+        if (alt_page == 2) {
+            synth_set_osc_random(value);
+            break;
+        }
+        { // the mode; the note priority stays (set it on the web page)
         int layer = synth_edit_layer();
         synth_set_voice_mode(layer, (synth_voice_mode(layer) & ~3) | value);
         break;
@@ -913,6 +933,8 @@ static void show_setting(int page)
         display_text(modes[setting_get(page)]);
     } else if (page == PAGE_DRIFT)
         display_number(synth_drift());
+    else if (page == PAGE_VOICE && alt_page)
+        display_number(setting_get(page));
     else if (page == PAGE_VOICE) {
         static const char modes[4][5] = {"POLY", "nono", "LEG", "rObI"};
         display_text(modes[setting_get(page)]);
@@ -992,9 +1014,10 @@ static const char dest_names[DEST_COUNT][6] = {
     "L.rt", "L2.An", "L2.rt", "L2.Fr", "L2.FL", "L2.PU", "norP",
     "EA-A", "EA-d", "EA-S", "EA-r", "EF-A", "EF-d", "EF-S", "EF-r",
     "E3-A", "E3-d", "E3-S", "E3-r", "E4-A", "E4-d", "E4-S", "E4-r",
-    "GLId", "dEtU", "VOL", "nAC1", "nAC2", "CHAo", "CH.Uo", "CCo.A", "CCo.b",
+    "GLId", "dEtU", "VOL", "nAC1", "nAC2", "CHAo", "CH.Uo", "CCo.A", "CCo.b", "oVAr", "orAn",
 };
-_Static_assert(DEST_CC_OUT_B == 49, "a destination's name goes in dest_names, in order"); // (a missing one is just empty)
+_Static_assert(DEST_OSC_VARIATION == 50 && DEST_OSC_RANDOM == 51,
+               "a destination's name goes in dest_names, in order"); // (a missing one is just empty)
 
 // The order VALUE scrolls them in (#56): alike next to each other, the LFOs, the envelopes, the player's hands, the panel's
 // sections. Only the scroll: the ids, which patches store, stay as they are. A new one goes in here too.
@@ -1005,7 +1028,8 @@ static const uint8_t source_order[] = {
     SRC_SEQ_A, SRC_SEQ_B, SRC_SEQ_C, SRC_SEQ_D, SRC_MACRO1, SRC_MACRO2,
 };
 static const uint8_t dest_order[] = {
-    DEST_PITCH_A, DEST_PITCH_B, DEST_PITCH, DEST_DETUNE, DEST_GLIDE, DEST_A_PW, DEST_B_PW, DEST_A_LEVEL, DEST_B_LEVEL,
+    DEST_PITCH_A, DEST_PITCH_B, DEST_OSC_VARIATION, DEST_OSC_RANDOM, DEST_PITCH, DEST_DETUNE, DEST_GLIDE,
+    DEST_A_PW, DEST_B_PW, DEST_A_LEVEL, DEST_B_LEVEL,
     DEST_NOISE, DEST_PMOD_OSC_B, DEST_PMOD_ENV, DEST_CUTOFF, DEST_RESONANCE, DEST_FIL_ENV_AMT, DEST_VCA, DEST_VOLUME,
     DEST_LFO_RATE, DEST_LFO_AMOUNT, DEST_LFO_TO_PITCH, DEST_LFO_TO_FILTER, DEST_LFO_TO_PW,
     DEST_LFO2_RATE, DEST_LFO2_AMOUNT, DEST_LFO2_TO_PITCH, DEST_LFO2_TO_FILTER, DEST_LFO2_TO_PW,
@@ -1433,7 +1457,8 @@ static int assign_event(control_kind_t kind, int index, int32_t value)
 // edit Env 3 and Env 4 meanwhile (synth.c); the other knobs nudge a secondary value by how far they're turned:
 // LFO FREQ / AMOUNT the selected LFO's delay / fade, GLIDE drift, M TUNE unison detune, FINE the bend range,
 // CUTOFF / RESONANCE the macro offsets, A / B LEVEL the CC A / B numbers, NOISE the MIDI channel, M VOL / FIL ENV AMT
-// the edit layer's Velocity routes to the VCA / the cutoff, PMOD FIL ENV knob pickup on or off, FREQ A oscillator variation.
+// the edit layer's Velocity routes to the VCA / the cutoff, PMOD FIL ENV knob pickup on or off, oscillator variation
+// and random amount on FREQ A / B.
 // Shift + Rec compares (the stored patch while held), + Perf undoes the last load, + Preset
 // saves to the current slot, + Seq 1 / 2 copies the edit layer there, + a number key opens that Settings page, + 0
 // is a panic.
@@ -1458,7 +1483,7 @@ static uint8_t shift_taken_key[POT_COUNT]; // what it picked up: the LFO or the 
 static int shift_value_waiting;        // the value shows with a dot: the knob hasn't picked it up
 static int shift_absolute(int pot)
 {
-    return pot == POT_FREQ_A || pot == POT_GLIDE || pot == POT_LFO_FREQ || pot == POT_LFO_AMOUNT || pot == POT_MASTER_TUNE || pot == POT_CUTOFF
+    return pot == POT_FREQ_A || pot == POT_FREQ_B || pot == POT_GLIDE || pot == POT_LFO_FREQ || pot == POT_LFO_AMOUNT || pot == POT_MASTER_TUNE || pot == POT_CUTOFF
         || pot == POT_RESONANCE;
 }
 
@@ -1557,7 +1582,8 @@ static int velocity_route_full(int layer, mod_dest_t dest)
 static void shift_turn(int pot, int delta, int reading)
 {
     static const struct { uint8_t pot; char name[5]; int16_t low, high; } table[] = {
-        {POT_FREQ_A, "oVAr", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},    {POT_LFO_AMOUNT, "FAdE", 0, 99},
+        {POT_FREQ_A, "oVAr", 0, 99},     {POT_FREQ_B, "orAn", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},
+        {POT_LFO_AMOUNT, "FAdE", 0, 99},
         {POT_GLIDE, "drFt", 0, 99},
         {POT_MASTER_TUNE, "dEtU", 0, 100}, {POT_FINE, "bEnd", 1, 12},      {POT_CUTOFF, "nAC1", -99, 99},
         {POT_RESONANCE, "nAC2", -99, 99}, {POT_A_LEVEL, "CC.A", 1, 127},   {POT_B_LEVEL, "CC.b", 1, 127},
@@ -1580,6 +1606,7 @@ static void shift_turn(int pot, int delta, int reading)
     }
     switch (pot) {
     case POT_FREQ_A: value = synth_osc_variation(); break;
+    case POT_FREQ_B: value = synth_osc_random(); break;
     case POT_LFO_FREQ: value = lfo_delay[which]; break;
     case POT_LFO_AMOUNT: value = lfo_fade[which]; break;
     case POT_GLIDE: value = synth_drift(); break;
@@ -1637,6 +1664,7 @@ static void shift_turn(int pot, int delta, int reading)
     }
     switch (pot) {
     case POT_FREQ_A: synth_set_osc_variation(value); break;
+    case POT_FREQ_B: synth_set_osc_random(value); break;
     case POT_LFO_FREQ: lfo_delay[which] = (uint8_t)value; break;
     case POT_LFO_AMOUNT: lfo_fade[which] = (uint8_t)value; break;
     case POT_GLIDE: synth_set_drift(value); break;
@@ -2849,6 +2877,8 @@ static void control_event(control_kind_t kind, int index, int32_t value)
             alt_page = !alt_page;
         else if (page == PAGE_SYS_HOLD)
             alt_page = !alt_page;
+        else if (page == PAGE_VOICE)
+            alt_page = (alt_page + 1) % 3;
         if (page == PAGE_CYCLE)
             cycle_env = menu_page == PAGE_CYCLE ? (cycle_env + 1) % 4 : synth_env_select() ? synth_env_select() + 1 : 0;
         if (page >= 0 && page < PAGE_ALL) {
@@ -2953,7 +2983,7 @@ typedef enum {
     SET_MIDI_SOCKET, SET_NOTES_OUT, SET_OUT_CHANNEL, SET_CLOCK_OUT, SET_KNOB_CC, SET_CC_OUT_A, SET_CC_OUT_B, SET_PC_OUT,
     // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 until something else
     // shows, 2-20 seconds; #61) and the Sync Clock LED off the beat (1; #53). The read-only ones move up by two
-    SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE, SET_OSC_VARIATION,
+    SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE, SET_OSC_VARIATION, SET_OSC_RANDOM,
     SET_WRITABLE,                                       // read-only from here
     SET_ENV_SELECT = SET_WRITABLE, SET_PRESET_MODE, SET_CURRENT_PATCH, SET_MORPH, SET_COUNT // morph: set with 44
 } host_setting_t;
@@ -2961,6 +2991,7 @@ _Static_assert(8 + 2 + 2 * SET_COUNT + 1 <= SYSEX_MAX, "the settings reply fits"
 _Static_assert(SET_INIT_PATCH == 95, "the tools and the page number the settings: 95 is init-patch (NOTES, the 0.10.0 plan)");
 _Static_assert(SET_ENV_SCALE == 106, "the tools and the page number the patch's envelope time scale");
 _Static_assert(SET_OSC_VARIATION == 107, "the tools and the page number patch oscillator variation");
+_Static_assert(SET_OSC_RANDOM == 108, "the tools and the page number patch oscillator random amount");
 
 _Static_assert(SET_MIDI_SOCKET == SET_OUT_FIRST && SET_PC_OUT == SET_OUT_FIRST + 7, "key 8's pages name these ids");
 #include "params.h" // after the SET_* ids, which its table names
@@ -3028,6 +3059,7 @@ static int host_setting_get(int id)
     case SET_QUIET_BEAT: return store_midi_out(STORE_PANEL_FLAGS) & 1;
     case SET_ENV_SCALE: return synth_env_time_scale();
     case SET_OSC_VARIATION: return synth_osc_variation();
+    case SET_OSC_RANDOM: return synth_osc_random();
     case SET_MORPH: return synth_morph_target();
     case SET_ENV_SELECT: return synth_env_select();
     case SET_PRESET_MODE: return preset_mode;
@@ -3057,6 +3089,7 @@ static int host_setting_set(int id, int value)
         [SET_CLOCK_OUT] = 2, [SET_KNOB_CC] = 2, [SET_CC_OUT_A] = 128, [SET_CC_OUT_B] = 128, [SET_PC_OUT] = 2,
         [SET_DISPLAY_HOLD] = 21, [SET_QUIET_BEAT] = 2, [SET_ENV_SCALE] = ENV_TIME_SCALE_COUNT,
         [SET_OSC_VARIATION] = 100,
+        [SET_OSC_RANDOM] = 100,
     };
     if (id < 0 || id >= SET_WRITABLE || value < 0 || value >= counts[id] || (id == SET_UNISON_VOICES && value < 2))
         return 0;
@@ -3172,6 +3205,7 @@ static int host_setting_set(int id, int value)
     }
     case SET_ENV_SCALE: synth_set_env_time_scale(value); break;
     case SET_OSC_VARIATION: synth_set_osc_variation(value); break;
+    case SET_OSC_RANDOM: synth_set_osc_random(value); break;
     default:
         synth_set_lfo_shape((id - SET_SHAPE_L1_LFO1) / 2, (id - SET_SHAPE_L1_LFO1) % 2, value);
         break;

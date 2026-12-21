@@ -56,7 +56,7 @@ The user manual is [MANUAL.md](MANUAL.md).
   (Sync Source) is held.
   - Each one starts on key down or key up, and can cycle (attack, hold, fall, rest) endlessly or for 1-99 cycles.
   - Stage times in seconds, or in note values (1/32 to 8 bars) at the clock's tempo.
-- **Shift:** a second layer on the knobs (oscillator variation on FREQ A up to ±35 cents, LFO delay and fade, drift, detune, bend range, macro offsets, CC
+- **Shift:** a second layer on the knobs (oscillator variation on FREQ A up to ±35 cents, per-note random oscillator offsets on FREQ B up to ±10 cents, LFO delay and fade, drift, detune, bend range, macro offsets, CC
   numbers, the MIDI channel, knob pickup on or off) and buttons (compare, undo, quick save, layer copy, settings pages, panic).
   Hold Settings for the system menu (MIDI channel, pickup, CC A / B, clock, your init patch, MIDI out, how long an edit
   stays on the display, shared display/LED brightness, the beat LED); hold Perf
@@ -66,8 +66,8 @@ The user manual is [MANUAL.md](MANUAL.md).
   - 30 sources: LFOs (either side of the middle, or 0 to 1), envelopes, velocity and release velocity, mod wheel,
     aftertouch, pitch bend, pedal, two assignable CCs, CC 74 (timbre), gate, random, a slow drift, note, voice number,
     a fixed 1, the sequencer's four lanes, the arp note's position and the macros.
-  - 50 destinations: pitch, cutoff, the VCA, mixer and pulse widths, every envelope stage, glide, detune, volume,
-    the LFOs' amounts, rates and routings, morph, the macros, Arp Chaos, the chord's voicing and two CCs out.
+  - 52 destinations: pitch, cutoff, the VCA, mixer and pulse widths, every envelope stage, glide, detune, volume,
+    the LFOs' amounts, rates and routings, morph, the macros, Arp Chaos, chord voicing, two CCs out, and both oscillator controls.
 - **Autotune:** within about a cent across C1-C8. The tables are stored in the EEPROM.
 - **Oscillator tuning modes:** each oscillator on each layer can use semitone steps, octave steps, continuous tuning,
   or a fixed C1-C8 pitch that still responds to pitch bend and modulation (hold Seq 1 or Seq 2 and turn the FREQ
@@ -76,7 +76,7 @@ The user manual is [MANUAL.md](MANUAL.md).
   swing, clock sync), with up to four automation lanes as mod sources; edited on the web page, with a piano roll.
   Steps can play chords of up to three notes, and each note can hold on its own, so a long bass runs under short notes.
 - **Expression and play:** per-voice poly aftertouch, mono / legato / poly per layer with note priority, a sustain
-  pedal, a MIDI CC for every knob, program change, analog-style drift, fixed patch-adjustable oscillator variation,
+  pedal, a MIDI CC for every knob, program change, analog-style drift, fixed and random patch-adjustable oscillator variation,
   scale quantize, and patch morph (any mod
   source fades every knob towards another patch). The sequencer has probability, ratchets and an arpeggiator.
   - Chord memory, per layer: hold a chord and turn Unison on, and every key plays it; the Chord voicing destination
@@ -260,7 +260,7 @@ two LFOs and four envelopes share the same knobs, a knob whose job changes goes 
 value until the knob is turned past it (a dot after the number on the display until then), or, with pickup turned off
 (Shift + PMOD FIL ENV), until it moves, when the value jumps to it. Shift is the Sync Source button, held or
 double-pressed to latch; under it the ADSR knobs edit Env 3 and Env 4, every other knob sets a secondary value
-(oscillator variation on FREQ A, drift, the LFO's delay and fade, detune and the macro offsets where the knob points, with pickup; the rest by how far
+(oscillator variation on FREQ A, random oscillator amount on FREQ B, drift, the LFO's delay and fade, detune and the macro offsets where the knob points, with pickup; the rest by how far
 it moves), and the buttons get second jobs. The display shows real units: 737 Hz of cutoff, 1.25 s of
 attack, -12 semitones, or a clock division.
 
@@ -357,13 +357,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/pro800-0.11.8.syx --yes
+build/pro800 install build/pro800-0.11.9.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install pro800-0.11.8.syx --yes
+python tools/pro800.py install pro800-0.11.9.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

@@ -156,6 +156,8 @@ typedef struct {
     float glide_from, glide_progress;
     uint8_t glide_note;
     float random;     // -1..1, new for every note
+    float osc_random_pitch[2]; // independent note-held pitch offsets for A and B, in semitones
+    uint8_t osc_random_pending;
     float pressure;   // poly aftertouch, 0..1
     float drift[2], drift_to[2], drift_timer; // pitch and cutoff wander, -1..1
     float wander, wander_to, wander_timer;    // SRC_DRIFT's walk, -1..1, apart from the knob's
@@ -190,7 +192,7 @@ typedef struct {
 } voice_t;
 
 static voice_t voices[VOICE_COUNT]; // in .bss: synth_init() sets every voice before the engine runs
-static uint32_t allocations, random_state = 0x2545F491u;
+static uint32_t allocations, random_state = 0x2545F491u, osc_random_state = 0x6D2B79F5u;
 static float bend[LAYERS], mod_wheel[LAYERS], aftertouch[LAYERS]; // per layer, for channel mode; bend -1..1
 static float pedal[LAYERS], cc_source[2][LAYERS];                 // the pedal (0 / 1) and CC A / B (0..1) per layer
 static int cc_number[2] = {11, 2};                                // CC A / B: expression and breath by default
@@ -236,6 +238,7 @@ static uint8_t env_trigger[LAYERS], env_dahdsr[LAYERS]; // a bit per envelope
 static uint8_t env_curve[LAYERS];                       // 2 bits per envelope, ENV_CURVE_*
 static uint8_t env_time_scale;                          // one patch-wide mapping for all envelope time knobs
 static uint8_t osc_variation;                            // 0-99, patch-wide amount for fixed oscillator offsets
+static uint8_t osc_random;                               // 0-99, patch-wide amount for note-held random offsets
 static uint8_t env_delay[LAYERS][4], env_hold[LAYERS][4]; // 0-99
 static uint8_t env_count[LAYERS][4];                      // cycles, 0 = endless
 static uint8_t env_tempo[LAYERS];                         // a bit per envelope: stage times in note values
@@ -325,7 +328,16 @@ void synth_init(void)
         voices[v] = (voice_t){0};
         voices[v].pitch = 60;
     }
+    osc_random_state = 0x6D2B79F5u;
     held_count[0] = held_count[1] = 0;
+}
+
+static float osc_random_signed(void) // an independent xorshift stream, so this feature doesn't perturb existing randomness
+{
+    osc_random_state ^= osc_random_state << 13;
+    osc_random_state ^= osc_random_state >> 17;
+    osc_random_state ^= osc_random_state << 5;
+    return (float)(int32_t)osc_random_state / 2147483648.0f;
 }
 
 // --- layers ---
@@ -561,6 +573,8 @@ void synth_set_env_time_scale(int scale)
 
 int synth_osc_variation(void) { return osc_variation; }
 void synth_set_osc_variation(int amount) { osc_variation = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
+int synth_osc_random(void) { return osc_random; }
+void synth_set_osc_random(int amount) { osc_random = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
 
 int synth_lfo2_dests(int layer) { return lfo2_dests[layer]; }
 
@@ -1081,6 +1095,7 @@ void synth_apply_patch(const patch_t *patch)
     }
     synth_set_env_time_scale(patch->env_time_scale);
     synth_set_osc_variation(patch->osc_variation);
+    synth_set_osc_random(patch->osc_random);
     for (int i = 0; i < PARAM_COUNT; i++) {
         latched[i] = i == POT_MASTER_VOL && (latched[i] || !pots_primed); // M VOL: where its knob is, unless Shift took it
         pickup_side[i] = 0;
@@ -1190,6 +1205,7 @@ void synth_capture_patch(patch_t *patch)
     }
     patch->env_time_scale = env_time_scale;
     patch->osc_variation = osc_variation;
+    patch->osc_random = osc_random;
     patch->switches = 0;
     for (int s = 0; s < SWITCH_COUNT; s++)
         if ((s <= SWITCH_UNISON || s == SWITCH_SYNC) && sw((switch_t)s)) // the latching buttons only
@@ -1333,6 +1349,7 @@ static void gate_on(voice_t *x, uint8_t note, uint8_t velocity, int retrigger)
     x->velocity = velocity;
     x->started = ++allocations;
     x->random = random_signed();
+    x->osc_random_pending = 1;
     x->pressure = 0;
     x->arp_position = arp_position;
     if (was_silent) {
@@ -3130,6 +3147,12 @@ static void voice_slow(int v, float dt)
         // the terms the ticks build on (voice_cvs()); the fast routes they evaluate themselves
         float mod[DEST_COUNT] = {0};
         evaluate_routes(l, v, mod, 0);
+        if (x->osc_random_pending) {
+            float amount = clamp01((float)osc_random / 99.0f + mod[DEST_OSC_RANDOM]);
+            x->osc_random_pitch[0] = amount > 0 ? osc_random_signed() * amount / 10.0f : 0;
+            x->osc_random_pitch[1] = amount > 0 ? osc_random_signed() * amount / 10.0f : 0;
+            x->osc_random_pending = 0;
+        }
         if (dt > 0 && glide_mode == GLIDE_FIXED_TIME) {
             if (x->glide_note != x->note) {
                 x->glide_note = x->note;
@@ -3183,11 +3206,9 @@ static void voice_slow(int v, float dt)
         x->pitch_base = x->pitch + bent + spread + x->drift[0] * drift * DRIFT_PITCH_SEMITONES;
         x->pitch_a = q->coarse_a + mod[DEST_PITCH_A] * MOD_PITCH_SEMITONES;
         x->pitch_b = q->coarse_b + q->fine_b + mod[DEST_PITCH_B] * MOD_PITCH_SEMITONES;
-        if (osc_variation) {
-            float amount = (float)osc_variation / 99000.0f;
-            x->pitch_a += osc_variation_tenths_cent[v][0] * amount;
-            x->pitch_b += osc_variation_tenths_cent[v][1] * amount;
-        }
+        float variation = clamp01((float)osc_variation / 99.0f + mod[DEST_OSC_VARIATION]) / 1000.0f;
+        x->pitch_a += osc_variation_tenths_cent[v][0] * variation + x->osc_random_pitch[0];
+        x->pitch_b += osc_variation_tenths_cent[v][1] * variation + x->osc_random_pitch[1];
         x->cutoff_rest = q->cutoff + keytrack_amount * (x->pitch - 60.0f) + mod[DEST_CUTOFF] * MOD_CUTOFF_SEMITONES
                        + x->drift[1] * drift * DRIFT_CUTOFF_SEMITONES;
         x->cutoff_env = (q->env_amount + mod[DEST_FIL_ENV_AMT]) * FILTER_ENV_SEMITONES;

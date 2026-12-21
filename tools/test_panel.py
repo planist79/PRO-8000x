@@ -1803,6 +1803,19 @@ class InitRoutes(PanelTest):
         self.assertInit("again redoes")
         self.s.let_go("SHIFT")
 
+    def test_oscillator_random_uses_freq_b_without_changing_its_pitch(self):
+        self.s.setting("pickup", 0)
+        self.s.pot("FREQ_B", 0.5)
+        before_pitch = self.s.params_raw()["freq-b"]
+        self.s.hold("SHIFT")
+        self.s.pot("FREQ_B", 60 / 99)
+        self.assertShows("orAn")
+        self.s.ms(520)
+        self.assertShows("  60")
+        self.assertEqual(self.s.settings()["osc-random"], 60)
+        self.assertEqual(self.s.params_raw()["freq-b"], before_pitch)
+        self.s.let_go("SHIFT")
+
     # on the panel
     def test_mod_assign_lists_them(self):
         for layer, button in ((0, "SEQ1"), (1, "SEQ2")):
@@ -2570,7 +2583,7 @@ class Shift(PanelTest):
         return value
 
     def test_names_then_value(self):
-        for pot, name in (("FREQ_A", "oVAr"), ("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
+        for pot, name in (("FREQ_A", "oVAr"), ("FREQ_B", "orAn"), ("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
                           ("CUTOFF", "nAC1"), ("RESONANCE", "nAC2"), ("A_LEVEL", "CC.A"), ("B_LEVEL", "CC.b"), ("NOISE", "CHnL"), ("MASTER_VOL", "VE.A"), ("FIL_ENV_AMT", "VE.F")):
             with self.subTest(pot=pot):
                 value = self.secondary(pot, name)
@@ -2743,6 +2756,20 @@ class SettingsMenu(PanelTest):
                 self.s.ms(700)
                 self.assertShows(value)
                 self.s.press("SETTINGS")
+
+    def test_key_9_cycles_voice_mode_and_oscillator_settings(self):
+        self.open("9")
+        self.assertShows("UOIC")
+        self.s.press("9")
+        self.assertShows("oVAr")
+        self.s.turn(1)
+        self.assertEqual(self.s.settings()["osc-variation"], 1)
+        self.s.press("9")
+        self.assertShows("orAn")
+        self.s.turn(1)
+        self.assertEqual(self.s.settings()["osc-random"], 1)
+        self.s.press("9")
+        self.assertShows("UOIC")
 
     def test_value_steps_a_page_and_it_sticks(self):
         self.open("1")
@@ -3245,7 +3272,7 @@ class HostShowsAParameter(PanelTest):
 
     def test_out_of_range_does_nothing(self):
         self.s.request(0x6B, 3, 0)
-        self.s.request(0x6B, 1, 125)  # no such parameter (tools/params.json)
+        self.s.request(0x6B, 1, 126)  # no such parameter (tools/params.json)
         self.s.ms(100)
         self.assertShows("P  1")
 
@@ -3786,7 +3813,7 @@ class Nrpn(PanelTest):
         self.assertEqual(self.s.settings()["layers"], before, "an RPN deselects it")
         knobs = self.s.reply(0x53, 0)
         self.nrpn(20, 50)  # master volume: the panel's alone
-        self.nrpn(125, 50)
+        self.nrpn(126, 50)
         self.assertEqual(self.s.reply(0x53, 0), knobs, "neither an id left out nor one past the list sets anything")
 
     def test_increment_and_decrement(self):
@@ -3815,13 +3842,17 @@ class Nrpn(PanelTest):
         self.s.ms(500)
         self.assertShows("  60")
         self.s.ms(1600)
-        self.s.request(0x6B, 1, 125)
+        self.s.request(0x6B, 1, 126)
         self.s.ms(60)
         self.assertShows("P  1", "no such parameter")
 
     def test_oscillator_variation_parameter(self):
         self.nrpn("osc-variation", 57)
         self.assertEqual(self.s.settings()["osc-variation"], 57)
+
+    def test_oscillator_random_parameter(self):
+        self.nrpn("osc-random", 57)
+        self.assertEqual(self.s.settings()["osc-random"], 57)
 
     def test_not_over_a_menu(self):
         self.s.press("SETTINGS")
@@ -3924,7 +3955,7 @@ class CcMap(PanelTest):
         for cc in (0, 1, 6, 32, 38, 64, 96, 101, 120, 127):
             with self.subTest(cc=cc):
                 self.assertFalse(self.set(cc, "cutoff"))
-        self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 125, 0), "no such parameter")
+        self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 126, 0), "no such parameter")
         self.assertNotIn(pro800.SYSEX_HEADER + bytes([0x7F, 0x43]), self.s.request(0x43, 9, 24, 8), "no such nibble")
 
     def test_cc_a_comes_first(self):
@@ -4942,10 +4973,10 @@ class ModAssign(PanelTest):
         self.begin()
         self.s.press("4")
         names = []
-        for _ in range(46):
+        for _ in range(48):
             self.s.turn(1)
             names.append(self.s.shows())
-        for wanted in ("PIt", "CUt", "norP", "dEtU", "VOL", "EA-S"):
+        for wanted in ("oVAr", "orAn", "PIt", "CUt", "norP", "dEtU", "VOL", "EA-S"):
             self.assertIn(readable(segments_of(wanted)), names)
         self.s.press("ASSIGN")
 
@@ -4966,14 +4997,14 @@ class ModAssign(PanelTest):
         self.begin()
         self.s.press("4")
         dests = []
-        for _ in range(50):
+        for _ in range(52):
             self.s.turn(1)
             dests.append(self.s.shows())
-        self.assertEqual(len(set(dests)), 50, "each destination once in a round")
+        self.assertEqual(len(set(dests)), 52, "each destination once in a round")
         lfo = [r(n) for n in ("L.rt", "L.An", "L.Fr", "L.FL", "L.PU")]
         i = dests.index(lfo[0])
         self.assertEqual(dests[i:i + 5], lfo, "LFO 1's destinations side by side")
-        self.assertEqual(dests[:3], [r("P.A"), r("P.b"), r("PIt")])
+        self.assertEqual(dests[:5], [r("P.A"), r("P.b"), r("oVAr"), r("orAn"), r("PIt")])
         self.s.press("ASSIGN")
 
     def blinks(self, ms=1000):
@@ -6250,6 +6281,68 @@ class OscillatorVariation(PanelTest):
         self.s.setting("osc-variation", 0)
         self.s.request(0x5C, 0, 127)
         self.assertEqual(self.s.settings()["osc-variation"], 73)
+
+    def test_random_amount_is_bounded_and_held_for_each_note(self):
+        self.s.setting("drift", 0)
+        self.s.setting("osc-variation", 0)
+        self.s.setting("osc-random", 0)
+        self.s.setting("osc-random", 99)
+        self.s.note(60)
+        self.s.ms(20)
+        held = self.pitch_cvs()
+        self.s.setting("osc-random", 0)
+        self.s.ms(20)
+        self.assertEqual(self.pitch_cvs(), held, "changing the amount doesn't retune an active note")
+        self.s.note_off(60)
+        self.s.ms(2000)
+
+        def pitches(amount):
+            self.s.setting("osc-random", amount)
+            result = {}
+            for note in range(60, 68):
+                self.s.note(note)
+                self.s.ms(20)
+                voice = self.s.gated()[0]
+                cvs = self.s.cvs()
+                result[voice] = (cvs[CV_OSC_A1 + voice], cvs[CV_OSC_B1 + voice])
+                self.s.note_off(note)
+            self.s.ms(2000)
+            return result
+
+        standard = pitches(0)
+        varied = pitches(99)
+        offsets = [tuple(varied[v][i] - standard[v][i] for i in range(2)) for v in range(8)]
+        self.assertTrue(any(a or b for a, b in offsets), "notes receive changing random offsets")
+        for a, b in offsets:
+            self.assertLessEqual(abs(a) / CV_PER_SEMITONE * 100, 20.5, "two oscillator A samples stay within a 20-cent span")
+            self.assertLessEqual(abs(b) / CV_PER_SEMITONE * 100, 20.5, "two oscillator B samples stay within a 20-cent span")
+
+    def test_random_amount_is_saved_with_the_patch(self):
+        self.s.setting("osc-random", 81)
+        self.s.request(0x5D, 0, 127)
+        self.s.setting("osc-random", 0)
+        self.s.request(0x5C, 0, 127)
+        self.assertEqual(self.s.settings()["osc-random"], 81)
+
+    def test_fixed_source_modulates_oscillator_variation(self):
+        self.s.setting("drift", 0)
+        self.s.note(60)
+        self.s.ms(20)
+        before = self.pitch_cvs()
+        fixed, variation = (
+            pro800.SOURCE_NAMES.index("fixed"),
+            pro800.DEST_NAMES.index("osc-variation"),
+        )
+        self.s.request(0x56, 0, fixed, variation, 0, 198)
+        self.s.ms(20)
+        after_variation = self.pitch_cvs()
+        self.assertNotEqual(before, after_variation, "oVAr route adds the full deterministic profile")
+
+    def test_oscillator_random_is_a_mod_destination(self):
+        fixed = pro800.SOURCE_NAMES.index("fixed")
+        random_dest = pro800.DEST_NAMES.index("osc-random")
+        reply = self.s.request(0x56, 0, fixed, random_dest, 0, 198)
+        self.assertIn(bytes((0x7F, 0x56)), reply)
 
 
 class EnvelopeTimes(PanelTest):

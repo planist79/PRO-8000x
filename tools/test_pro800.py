@@ -339,13 +339,14 @@ class SwiftParity(unittest.TestCase):
         self.assertEqual(names, pro800.SETTING_NAMES)
 
     def test_setting_names(self):
-        self.assertEqual(len(pro800.SETTING_NAMES), 112)
+        self.assertEqual(len(pro800.SETTING_NAMES), 113)
         self.assertEqual(pro800.SETTING_NAMES.index("midi-channel"), 77)
         self.assertEqual(pro800.SETTING_NAMES.index("env-count 2 env4"), 74)
         self.assertEqual(pro800.SETTING_NAMES.index("lfo-restart"), 86)
         self.assertEqual(pro800.SETTING_NAMES[91:], ["unison-voices", "arp-range", "arp-extend", "arp-chaos", "init-patch",
                                                      "midi-socket", "notes-out", "out-channel", "clock-out", "knob-cc", "cc-out-a",
                                                      "cc-out-b", "pc-out", "display-hold", "beat-led", "env-scale", "osc-variation",
+                                                     "osc-random",
                                                      "env-select", "preset-mode", "patch", "morph"])
 
     def test_envelope_time_scale_setting(self):
@@ -2038,7 +2039,7 @@ class ModIds(unittest.TestCase):
     def test_the_enums_end_where_the_ids_say(self):
         sources, dests = self.enum("SRC"), self.enum("DEST")
         self.assertEqual((sources[0], sources[-1], len(sources)), ("SRC_NONE", "SRC_DRIFT", 31))
-        self.assertEqual((dests[0], dests[-1], len(dests)), ("DEST_PITCH_A", "DEST_CC_OUT_B", 50))
+        self.assertEqual((dests[0], dests[-1], len(dests)), ("DEST_PITCH_A", "DEST_OSC_RANDOM", 52))
 
     def c_strings(self, name):
         found = re.search(r"\b" + name + r"\[\w+\]\[\d+\] = \{(.*?)\};", self.main_c, re.S)

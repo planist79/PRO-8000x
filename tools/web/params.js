@@ -123,4 +123,5 @@ const PARAMS = [
   {"id": 122, "name": "edit-layer", "label": "The layer the panel edits", "code": "Ed.Lr", "scope": "ui", "kind": "raw", "min": 0, "max": 1, "values": ["1", "2"]},
   {"id": 123, "name": "lfo-select", "label": "The LFO the panel edits", "code": "L.SEL", "scope": "ui", "kind": "raw", "min": 0, "max": 1, "values": ["1", "2"]},
   {"id": 124, "name": "osc-variation", "label": "Oscillator variation", "code": "oVAr", "scope": "patch", "kind": "raw", "min": 0, "max": 99},
+  {"id": 125, "name": "osc-random", "label": "Oscillator random variation", "code": "orAn", "scope": "patch", "kind": "raw", "min": 0, "max": 99},
 ];

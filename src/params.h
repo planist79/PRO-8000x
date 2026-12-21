@@ -20,7 +20,7 @@ typedef struct {
     char code[6];
 } param_def_t;
 
-#define PARAM_IDS 125
+#define PARAM_IDS 126
 static const param_def_t param_defs[PARAM_IDS] = {
     [0] = {PARAM_KIND_KNOB, PARAM_SCOPE_LAYER, PARAM_TARGET_KNOB, 0, 0, 0, 0, 0, 0, 16383, 0, ""}, // amp-rel
     [1] = {PARAM_KIND_KNOB, PARAM_SCOPE_LAYER, PARAM_TARGET_KNOB, 1, 0, 0, 0, 0, 0, 16383, 0, ""}, // amp-sus
@@ -143,6 +143,7 @@ static const param_def_t param_defs[PARAM_IDS] = {
     [122] = {PARAM_KIND_RAW, PARAM_SCOPE_UI, PARAM_TARGET_SETTING, SET_EDIT_LAYER, 0, 0, 0, 0, 0, 1, 0, "Ed.Lr"}, // edit-layer
     [123] = {PARAM_KIND_RAW, PARAM_SCOPE_UI, PARAM_TARGET_SETTING, SET_LFO_SELECT, 0, 0, 0, 0, 0, 1, 0, "L.SEL"}, // lfo-select
     [124] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_VARIATION, 0, 0, 0, 0, 0, 99, 0, "oVAr"}, // osc-variation
+    [125] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_RANDOM, 0, 0, 0, 0, 0, 99, 0, "orAn"}, // osc-random
 };
 
 #endif

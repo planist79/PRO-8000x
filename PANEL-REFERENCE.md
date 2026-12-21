@@ -1,6 +1,6 @@
 # PRO-8000 panel and parameter reference
 
-Quick reference for PRO-8000 firmware 0.11.8 and later. The complete operating guide is in
+Quick reference for PRO-8000 firmware 0.11.9 and later. The complete operating guide is in
 [MANUAL.md](MANUAL.md).
 
 ## Panel controls
@@ -8,7 +8,7 @@ Quick reference for PRO-8000 firmware 0.11.8 and later. The complete operating g
 | Control | Function |
 |---|---|
 | ADSR knobs | Edit the selected layer's amp and filter envelopes; with Shift held, edit Env 4 and Env 3. |
-| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`) without changing FREQ A's pitch; 99 reaches up to ±35 cents. |
+| FREQ A / FREQ B | Oscillator pitch. Hold Seq 1 or Seq 2 while moving either knob to choose its tuning mode: Semitones, Octave, Free or Fixed. Shift + FREQ A edits patch oscillator variation (`oVAr`); Shift + FREQ B edits patch oscillator random amount (`orAn`). Neither shortcut changes oscillator pitch. |
 | FINE | Oscillator B fine tune, ±100 cents. Shift + FINE sets pitch-bend range. |
 | LFO FREQ / AMOUNT | Rate and depth for the selected LFO. Shift selects its delay and fade-in. |
 | GLIDE | Glide time. Shift selects per-voice Drift. |
@@ -44,6 +44,7 @@ survive patch changes.
 | Filter ATT / DEC / SUS / REL | `E3-A` … | Env 3 stages | As the envelope knobs |
 | Amp ATT / DEC / SUS / REL | `E4-A` … | Env 4 stages | As the envelope knobs |
 | FREQ A | `oVAr` | Deterministic oscillator variation per patch | 0-99; 0 preserves calibrated tuning, 99 reaches up to ±35 cents |
+| FREQ B | `orAn` | Random per-note oscillator offsets per patch | 0-99; 0 preserves the sound, 99 reaches up to ±10 cents |
 | LFO FREQ | `dLY` | Selected LFO delay | 0-99 |
 | LFO AMOUNT | `FAdE` | Selected LFO fade-in | 0-99 |
 | GLIDE | `drFt` | Per-voice pitch and cutoff drift | 0-99 |
@@ -61,6 +62,7 @@ survive patch changes.
 |---|---|
 | Hold Sync Source | Hold Shift for secondary knob and button actions. Double-press Sync Source to latch Shift; double-press again or hold and release to unlatch. |
 | Shift + FREQ A | Set patch oscillator variation, 0-99. The display shows `oVAr`; the normal FREQ A pitch remains unchanged. |
+| Shift + FREQ B | Set patch oscillator random amount, 0-99. The display shows `orAn`; each note holds its sampled offsets. |
 | Shift + Settings | Open the System menu. If a menu is already open, close it. |
 | Hold Settings (about 0.6 s) | Open the System menu. |
 | Shift + 1-9 | Open the corresponding Settings page directly. |
@@ -92,7 +94,7 @@ pages. Press Settings to close the menu.
 | 6 | Envelopes | Select Amp, Filter, Env 3 or Env 4. Set ADSR, DAHDSR or free/synced cycling; Arp Up-Dn accesses trigger, seconds/note timing, curve and cycle count. ATT/DEC become delay/hold controls in DAHDSR mode. |
 | 7 | Bend | Pitch-bend range, 1-12 semitones. |
 | 8 | Detune | Unison spread, 0-100 cents. |
-| 9 | Voice | Voice mode for the edit layer: Poly, Mono, Legato or Round Robin. |
+| 9 | Voice | Voice mode for the edit layer: Poly, Mono, Legato or Round Robin. Press 9 again for `oVAr`, then again for `orAn` (each 0-99). |
 | 0 | Drift | Per-voice Drift, 0-99. Arp Up-Dn switches to Glide mode: Fixed Rate or Fixed Time. |
 
 ## System menu
@@ -249,5 +251,6 @@ shown. ID 20 is reserved for Master Volume, which is panel-only and is not an NR
 | 122 | `edit-layer` | The layer the panel edits (the panel) | 0 1, 1 2 | `Ed.Lr` |
 | 123 | `lfo-select` | The LFO the panel edits (the panel) | 0 1, 1 2 | `L.SEL` |
 | 124 | `osc-variation` | Oscillator variation (the patch) | 0 to 99 | `oVAr` |
+| 125 | `osc-random` | Oscillator random variation (the patch) | 0 to 99 | `orAn` |
 
 <!-- END PARAMS -->

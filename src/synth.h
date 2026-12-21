@@ -204,6 +204,9 @@ void synth_set_env_time_scale(int scale);
 // Patch-wide deterministic pitch offsets by physical voice and oscillator: 0 preserves calibrated tuning, 0-99.
 int synth_osc_variation(void);
 void synth_set_osc_variation(int amount);
+// Patch-wide random pitch offsets sampled independently per oscillator at note-on, held for that note: 0-99.
+int synth_osc_random(void);
+void synth_set_osc_random(int amount);
 
 // Synced cycling per envelope (0 amp, 1 filter, 2 Env 3, 3 Env 4): 0 free, else an LFO clock division + 1. Synced,
 // the cycle lasts that division and the four knobs share it out.
