@@ -29,7 +29,7 @@ OUT=$ROOT/build/pages
 rm -rf "$OUT"
 mkdir -p "$OUT/editor"
 "$PYTHON" -I docs/build.py docs "$OUT"
-SYX=build/pro800-$(cat VERSION).syx
+SYX=build/PRO-8000x-v$(cat VERSION).syx
 if [ ! -f "$SYX" ]; then
   echo "pages: no $SYX for the installer, run scripts/build.sh first" >&2
   exit 1

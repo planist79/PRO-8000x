@@ -5,6 +5,7 @@
 - Add patch-stored oscillator randomness (`orAn`): independent, bounded A/B pitch offsets are sampled at note-on and held for that note. At 99 the range is up to ±10 cents; 0 preserves the existing sound.
 - Add `orAn` to Shift + FREQ B and the Settings key 9 cycle, and expose both `oVAr` and `orAn` as modulation destinations and parameters in the tools and web editor.
 - Document the deterministic `oVAr` per-voice offset tables, formula, and controls.
+- Name firmware update packages `PRO-8000x-v<version>.syx`.
 
 ## Changes since 0.11.0
 

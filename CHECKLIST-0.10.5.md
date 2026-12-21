@@ -5,7 +5,7 @@ What the simulator can't prove: how things feel, the real pots and ADC, the real
 requests from the issues"), routes to PW past the knob's range (#64) and Drift as a mod source (#71). Tick them off as
 you go; anything that doesn't behave as written here is a bug to note.
 
-Before you start: `scripts/build.sh`, then `python tools/pro800.py install build/pro800-0.10.5.syx --yes`. A flash
+Before you start: `scripts/build.sh`, then `python tools/pro800.py install build/PRO-8000x-v0.10.5.syx --yes`. A flash
 restarts the synth, so save any unsaved edit first. Try sound changes on the init sound (`pro800 patch init`; save it
 to P128 only if that slot holds the init sound or a test) and put back any system setting you change. If the synth
 has moved since its last Tune, press Tune once it's warm: an update keeps the tuning tables.
@@ -49,7 +49,7 @@ has moved since its last Tune, press Tune once it's warm: an update keeps the tu
 
 ## Release
 
-- [ ] Merge into `main`, push, `scripts/pages.sh --push`, a GitHub release with `build/pro800-0.10.5.syx` and
+- [ ] Merge into `main`, push, `scripts/pages.sh --push`, a GitHub release with `build/PRO-8000x-v0.10.5.syx` and
       `build/pro8000-presets-0.10.5.json`.
 - [ ] Close #40, #41, #42, #51, #52, #53, #54, #55, #56, #57, #58, #61, #64, #71; answer #60, #67, #68, #72 with what
       NOTES found; leave #43 (a question), #44, #63, #69 open.

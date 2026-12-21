@@ -1811,7 +1811,7 @@ class UpdateFiles(unittest.TestCase):
     def test_real_files_pass(self):
         # the packer's own output and the stock firmware, where this machine has them; git-ignored, so not everywhere
         root = os.path.dirname(HERE)
-        found = glob.glob(os.path.join(root, "build", "pro800-*.syx")) + glob.glob(os.path.join(root, "backup", "stock-firmware", "*.syx"))
+        found = glob.glob(os.path.join(root, "build", "PRO-8000x-v*.syx")) + glob.glob(os.path.join(root, "backup", "stock-firmware", "*.syx"))
         if not found:
             self.skipTest("no packed firmware here")
         for path in found:

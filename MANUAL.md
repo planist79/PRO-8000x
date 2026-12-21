@@ -1237,7 +1237,7 @@ build/pro800 patch rename P7 Warm Pad
 build/pro800 factory import 12 P101
 build/pro800 set shape 1 2 drift
 build/pro800 route 1 env3 lfo-amount 30
-build/pro800 install build/pro800-0.9.5.syx --yes
+build/pro800 install build/PRO-8000x-v0.9.5.syx --yes
 ```
 
 A forced factory import (`factory import <f> <slot> --force`) replaces the whole slot: the sequence that was there goes
@@ -1265,7 +1265,7 @@ The rest of this section is the same thing by hand, with the command-line tool.
 - **First install:** after flashing from the stock firmware the slots are empty or unreadable; fill them from the
   web page (see Patches: "Filling the slots after installing").
 
-- **Update:** `build/pro800 install build/pro800-<version>.syx --yes` puts the synth into update mode, waits 8 s for
+- **Update:** `build/pro800 install build/PRO-8000x-v<version>.syx --yes` puts the synth into update mode, waits 8 s for
   the bootloader's MIDI port to settle (a page left open finishes looking at it by then), flashes it and waits until it
   runs the file's version. Patches and tuning stay. If the stock firmware doesn't go into update mode, it stops without
   flashing: hold 0 and 7 at power-up, then run it again. If the synth reaches its bootloader but the MIDI port doesn't

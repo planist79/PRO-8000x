@@ -5,7 +5,7 @@
 #
 #   build/pro800.elf   linked firmware (app at 0x08010000)
 #   build/pro800.bin   raw image, max 128 kB
-#   build/pro800-<version>.syx   update file for the bootloader (skipped with --no-pack)
+#   build/PRO-8000x-v<version>.syx   update file for the bootloader (skipped with --no-pack)
 #   build/pro8000-presets-<version>.json   the 64-preset bank for the web editor (with the .syx, for a release)
 #
 # The version comes from VERSION: x.y.z, or x.1y.z (minor 10-19), which still fills the 4-digit display. The packer
@@ -66,7 +66,7 @@ packer_src="$root/reference/PRO800-Firmware-Packer/$packer_dir/$packer"
 cp "$packer_src" "$build/$packer_copy"
 chmod +x "$build/$packer_copy"
 
-syx="pro800-$version.syx"
+syx="PRO-8000x-v$version.syx"
 # One character per number, the number + '0': "095" for 0.9.5, "0:0" for 0.10.0
 packer_char() { printf "\\$(printf '%03o' $((48 + $1)))"; }
 "$build/$packer_copy" pro800.bin "$syx" "$(packer_char "$major")$(packer_char "$minor")$(packer_char "$patch")"

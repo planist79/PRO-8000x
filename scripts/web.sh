@@ -18,7 +18,7 @@ PYTHON=${PYTHON:-python3}
 port=${1:-8800}
 root=$(cd "$(dirname "$0")/.." && pwd)
 "$PYTHON" -I "$root/presets/lib/bundle.py" "$root/tools/web/presets.json"
-syx="$root/build/pro800-$(cat "$root/VERSION").syx"
+syx="$root/build/PRO-8000x-v$(cat "$root/VERSION").syx"
 if [ -f "$syx" ]; then
   cp "$syx" "$root/tools/web/firmware.syx"
 else

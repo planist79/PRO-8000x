@@ -5,7 +5,7 @@ and the plan are in `NOTES.md`; read it before changing hardware code.
 
 ## Commands
 
-- `scripts/build.sh` builds `build/pro800.elf` / `.bin` with zig cc and packs `build/pro800-<VERSION>.syx`
+- `scripts/build.sh` builds `build/pro800.elf` / `.bin` with zig cc and packs `build/PRO-8000x-v<VERSION>.syx`
   with Music Tribe's `PRO800_update_gen`. `--no-pack` skips packing; `-h` prints the help. On Windows, run it from
   Git Bash (`winget install zig.zig`). The packer salts its output, so two packs of one `.bin` differ: compare `.bin`s.
 - `scripts/tools.sh` builds `build/pro800`, the macOS USB MIDI tool (`build/pro800 help`):
@@ -71,7 +71,7 @@ and the plan are in `NOTES.md`; read it before changing hardware code.
   `node` against routes measured on the simulator's CVs; `WebInstaller`, `WebReconnect`, `WebRestore`, `WebSaveInASlot`,
   `WebMarkingTheMemory`, `WebSmallThings` and `WebVelocityKnobs` run the pages' code in `node` against fake ports or the simulated firmware (all
   skipped without node), and `PresetBundle` checks `presets/lib/bundle.py`.
-- Flashing: `build/pro800 install build/pro800-<VERSION>.syx --yes` (or `update-mode --yes`, then `flash ... --yes`). Our firmware (from 0.0.8) handles the update-mode SysEx by erasing its
+- Flashing: `build/pro800 install build/PRO-8000x-v<VERSION>.syx --yes` (or `update-mode --yes`, then `flash ... --yes`). Our firmware (from 0.0.8) handles the update-mode SysEx by erasing its
   own flash sector 4 and resetting; a build without working USB needs the buttons (0 and 7 at power-up).
 - The installer page `tools/web/install.html` (http://localhost:8800/install.html, on the site `editor/install.html`):
   WebMIDI, needs the same browsers. Flashes `firmware.syx` beside it (`scripts/web.sh` and `scripts/pages.sh` copy the

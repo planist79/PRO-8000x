@@ -4,7 +4,7 @@ What the simulator can't prove: how things feel, the real pots and ADC, the real
 the 0.10.0 plan (NOTES.md, "The 0.10.0 plan") adds its items here as it lands. Tick them off as you go; anything that
 doesn't behave as written here is a bug to note.
 
-Before you start: install the build of the latest step (`python tools/pro800.py install build/pro800-0.10.0.syx --yes`
+Before you start: install the build of the latest step (`python tools/pro800.py install build/PRO-8000x-v0.10.0.syx --yes`
 from the 0.10.0 worktree, after `scripts/build.sh`). A flash restarts the synth, so save any unsaved edit first. Try the
 sound changes on P128 with the init sound (`pro800 patch init`, `pro800 patch save P128`) so your patches stay as
 they are, and put back any system setting you change (MIDI channel, clock, CC A / B, pickup, the init patch).
