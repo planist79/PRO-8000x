@@ -6,7 +6,7 @@ this repository are listed separately below. See [Klaine's original repository](
 
 <img width="480" height="83" alt="image" src="https://github.com/user-attachments/assets/d592778e-285e-4bd4-bfe0-153fd5096faa" />
 
-Main features of PRO-8000x
+Features added in PRO-8000x
 
 - Round Robin voice allocation 
 - Fixed-time glide mode
