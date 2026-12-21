@@ -95,10 +95,12 @@ These are additions made in this fork, not features authored by the upstream pro
   VALUE edits and for LFO-shape display timing in Stay mode.
 - **0.11.1-0.11.4:** Fixed-time glide, direct editing of existing mod routes, panel/display improvements, complete
   waveform-combination cycling, and patch-stored envelope time scaling.
-- **0.11.5-0.11.8:** Deterministic patch-stored oscillator variation (`oVAr`), its panel/editor/NRPN access, and
+- **0.11.5-0.11.8:** Deterministic patch-stored oscillator variation (`OvAr`), its panel/editor/NRPN access, and
   increases to its range from ±4 to ±35 cents at 99; a 10-step shared display/LED brightness setting and shorter
   mod-route number display.
-- **0.11.9:** Bounded per-note random oscillator offsets (`orAn`), with panel, settings-menu and modulation access.
+- **0.11.9:** Bounded per-note random oscillator offsets (`OrAn`), with panel, settings-menu and modulation access.
+- **0.12.0:** Add patch-stored voice-stealing policies; document deterministic Round Robin allocation; reduce
+  `OvAr` to ±20 cents and `OrAn` to ±4 cents at 99, with updated panel names and variation tables.
 
 See the [full fork release notes](RELEASE-NOTES.md) for the version-by-version changes. For the original feature
 history, see [Klaine's v0.10.5 release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
@@ -367,13 +369,13 @@ release, initialises the patch memory and installs the preset bank if you want, 
 file you provide. From the command line:
 
 ```bash
-build/pro800 install build/PRO-8000x-v0.11.9.syx --yes
+build/pro800 install build/PRO-8000x-v0.12.0.syx --yes
 ```
 
 On Windows (Python 3.8 or later, nothing to install; quit SynthTribe and close any editor page first):
 
 ```bash
-python tools/pro800.py install PRO-8000x-v0.11.9.syx --yes
+python tools/pro800.py install PRO-8000x-v0.12.0.syx --yes
 ```
 
 `python tools/pro800.py help` lists the commands, the same as `build/pro800`'s without the audio recording ones.

@@ -3,7 +3,7 @@
 The original PRO-8000 firmware was created by Klaine. PRO-8000x is a fork based on Klaine's upstream v0.10.5,
 maintained in this repository.
 
-This manual covers the combined firmware in PRO-8000x 0.11.9. The original engine and features from Klaine's
+This manual covers the combined firmware in PRO-8000x 0.12.0. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
 The original firmware is independent of Behringer and Music Tribe. The project exists in part because Music Tribe,
 Behringer's parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
@@ -24,7 +24,7 @@ The original PRO-8000 engine, including its layers, LFOs, envelopes, mod matrix,
 editor, is Klaine's work. The upstream [v0.10.5 release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5)
 documents that baseline. This fork adds Round Robin voice allocation, panel and display behavior changes, fixed-time
 glide, direct editing of existing mod routes, patch-stored envelope scaling, deterministic oscillator variation
-(`oVAr`) and bounded per-note random variation (`orAn`). See the release notes for the complete version history.
+(`OvAr`) and bounded per-note random variation (`OrAn`). See the release notes for the complete version history.
 
 The original PRO-800 firmware, as extended in PRO-8000x, replaces the stock PRO-800 firmware. Same front panel,
 different engine:
@@ -308,8 +308,8 @@ from 48), for controller templates made for it; set CC A off 11 to have its Freq
 | 121 | `env-hold env4` | Env 4 hold (per layer) | 0 to 99 | `Ho.4` |
 | 122 | `edit-layer` | The layer the panel edits (the panel) | 0 1, 1 2 | `Ed.Lr` |
 | 123 | `lfo-select` | The LFO the panel edits (the panel) | 0 1, 1 2 | `L.SEL` |
-| 124 | `osc-variation` | Oscillator variation (the patch) | 0 to 99 | `oVAr` |
-| 125 | `osc-random` | Oscillator random variation (the patch) | 0 to 99 | `orAn` |
+| 124 | `osc-variation` | Oscillator variation (the patch) | 0 to 99 | `OvAr` |
+| 125 | `osc-random` | Oscillator random variation (the patch) | 0 to 99 | `OrAn` |
 
 <!-- END PARAMS -->
 
@@ -369,11 +369,23 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
 
 - **Voice mode** (per layer; Settings key 9 `UOIC`, or the web page): `POLY`, round robin (`rObI`: polyphonic, rotating
   through the layer's voices for each note), mono (`nono`: one voice, every new note retriggers the envelopes) or
-  legato (`LEG`: one voice, retriggers only after all keys are up). In mono, Env 3
+  legato (`LEG`: one voice, retriggers only after all keys are up). Round Robin starts at the first voice assigned to
+  that layer, advances in voice order and wraps around; it is deterministic, not random. In single-layer mode its first
+  voice is voice 1; with a four/four split, Layer 2 starts at voice 5. It prefers idle voices, then released voices,
+  before taking a gated voice, so a busy pool can make the audible sequence skip voices. Changing voice mode, loading
+  a patch or copying a layer resets the rotation to that layer's first voice. Unison rotates groups of voices together.
+  In mono, Env 3
   and Env 4 start again from 0 on every new note, so a high sustain still sweeps (from 0.9.5; a route from them to the
   VCA can step there). The amp and filter envelopes do that with an attack of 30 ms or more, after a short fade so
   they don't click (see Envelopes). Note
-  priority (web page): last, low or high note; it also applies to unison when it plays one line. In the two-layer modes,
+  priority (web page): last, low or high note; it also applies to unison when it plays one line. Voice stealing
+  (Settings key 9 `StAL`, per layer and patch) chooses which still-gated voice to take only when no idle or released
+  voice is available: `Standard` preserves the allocator's current policy (and Round Robin's rotation), `First` takes
+  the oldest active note, `Last` the newest, `Highest` / `Lowest` the highest / lowest active pitch, and `Softest` /
+  `Loudest` the voice with the lowest / highest current amp-envelope level. For a unison stack, softness/loudness is
+  the sum of its voices' amp-envelope levels. This applies to poly and Round Robin; mono/legato note priority remains
+  separate, and per-channel modes still assign by MIDI channel. A repeated key/chord slot still reuses its own voice;
+  this policy ranks the fallback for other new notes. In the two-layer modes,
   a layer in mono or legato (without unison) takes one voice and the other layer gets the other seven (from 0.8.3;
   otherwise four each).
 - **Unison voices** (web page, per patch, 2-8, default 8; 0.9.5): how many voices each note takes with the Unison
@@ -409,37 +421,37 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   value is clearly past (a slow LFO doesn't flutter there). Notes past the MIDI range fold back by octaves.
 - **Drift** (Settings key 0 `drFt`, 0-99): each voice's pitch (up to 15 cents) and cutoff (up to a semitone) wander
   slowly at random, so stacked notes and unison breathe like an old poly.
-- **Oscillator variation** (`oVAr`; Shift + FREQ A, Settings 9 twice, or the web page; per patch, 0-99): adds a fixed,
-  repeatable pitch offset to each voice's two oscillators, up to 35 cents either way. Zero leaves the autotuned pitches
-  unchanged; unlike Drift, the offsets do not wander. It is linear: each table value at 99 is multiplied by `oVAr / 99`.
+- **Oscillator variation** (`OvAr`; Shift + FREQ A, Settings key 9 cycle, or the web page; per patch, 0-99): adds a fixed,
+  repeatable pitch offset to each voice's two oscillators, up to 20 cents either way. Zero leaves the autotuned pitches
+  unchanged; unlike Drift, the offsets do not wander. It is linear: each table value at 99 is multiplied by `OvAr / 99`.
   The profile is deliberately designed to average to zero across the eight voices; these are design values, not measurements
   from a stock synth. Values are cents, rounded to one decimal place.
 
   **Oscillator A (cents):**
 
-  | `oVAr` | Voice 1 | Voice 2 | Voice 3 | Voice 4 | Voice 5 | Voice 6 | Voice 7 | Voice 8 |
+  | `OvAr` | Voice 1 | Voice 2 | Voice 3 | Voice 4 | Voice 5 | Voice 6 | Voice 7 | Voice 8 |
   |---:|---:|---:|---:|---:|---:|---:|---:|---:|
   | 0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-  | 10 | -2.8 | 1.6 | 3.5 | -0.7 | 2.1 | -3.5 | 0.7 | -0.9 |
-  | 30 | -8.5 | 4.8 | 10.6 | -2.1 | 6.4 | -10.6 | 2.1 | -2.7 |
-  | 50 | -14.1 | 8.0 | 17.7 | -3.5 | 10.6 | -17.7 | 3.5 | -4.4 |
-  | 99 | -28.0 | 15.8 | 35.0 | -7.0 | 21.0 | -35.0 | 7.0 | -8.8 |
+  | 10 | -1.6 | 0.9 | 2.0 | -0.4 | 1.2 | -2.0 | 0.4 | -0.5 |
+  | 30 | -4.8 | 2.7 | 6.1 | -1.2 | 3.6 | -6.1 | 1.2 | -1.5 |
+  | 50 | -8.1 | 4.5 | 10.1 | -2.0 | 6.1 | -10.1 | 2.0 | -2.5 |
+  | 99 | -16.0 | 9.0 | 20.0 | -4.0 | 12.0 | -20.0 | 4.0 | -5.0 |
 
   **Oscillator B (cents):**
 
-  | `oVAr` | Voice 1 | Voice 2 | Voice 3 | Voice 4 | Voice 5 | Voice 6 | Voice 7 | Voice 8 |
+  | `OvAr` | Voice 1 | Voice 2 | Voice 3 | Voice 4 | Voice 5 | Voice 6 | Voice 7 | Voice 8 |
   |---:|---:|---:|---:|---:|---:|---:|---:|---:|
   | 0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
-  | 10 | 1.1 | -3.4 | -1.6 | 2.8 | -3.5 | 0.7 | 2.5 | 1.4 |
-  | 30 | 3.2 | -10.1 | -4.8 | 8.5 | -10.6 | 2.1 | 7.4 | 4.2 |
-  | 50 | 5.3 | -16.8 | -7.9 | 14.1 | -17.7 | 3.5 | 12.4 | 7.1 |
-  | 99 | 10.5 | -33.3 | -15.7 | 28.0 | -35.0 | 7.0 | 24.5 | 14.0 |
+  | 10 | 0.6 | -1.9 | -0.9 | 1.6 | -2.0 | 0.4 | 1.4 | 0.8 |
+  | 30 | 1.8 | -5.8 | -2.7 | 4.8 | -6.1 | 1.2 | 4.2 | 2.4 |
+  | 50 | 3.0 | -9.6 | -4.5 | 8.1 | -10.1 | 2.0 | 7.1 | 4.0 |
+  | 99 | 6.0 | -19.0 | -9.0 | 16.0 | -20.0 | 4.0 | 14.0 | 8.0 |
 
-- **Oscillator random** (`orAn`; Shift + FREQ B, Settings 9 three times, or the web page; per patch, 0-99): at note-on,
+- **Oscillator random** (`OrAn`; Shift + FREQ B, Settings key 9 cycle, or the web page; per patch, 0-99): at note-on,
   independently samples a bounded random pitch offset for each voice and oscillator, then holds both offsets for the note.
-  At 99 each offset is within ±10 cents; the range scales linearly (`10 × orAn / 99` cents). Zero adds no offset and
-  preserves the sound. Mod destinations `oVAr` and `orAn` change their respective 0-99 amounts; `oVAr` acts continuously,
-  while `orAn` uses the modulated amount when the note starts.
+  At 99 each offset is within ±4 cents; the range scales linearly (`4 × OrAn / 99` cents). Zero adds no offset and
+  preserves the sound. Mod destinations `OvAr` and `OrAn` change their respective 0-99 amounts; `OvAr` acts continuously,
+  while `OrAn` uses the modulated amount when the note starts.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
 - **Scale** (web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO
@@ -1005,7 +1017,7 @@ The Morph destination (web page only) fades toward the morph target patch (see V
 | VALUE / web | Arp Chaos, added to the patch's (see Sequencer) * | `CHAo` | ±99 |
 | Unison button / VALUE / web | Chord voicing, read as each chord starts; held chords follow the layer's newest note (see Voice modes; 0.10.0) | `CH.Uo` | ± the chord's notes, in steps |
 | VALUE / web | CC A out, CC B out: the routes' sum out as a MIDI CC (see MIDI out; 0.10.0) * | `CCo.A` `CCo.b` | 0-127 |
-| Shift + FREQ A / FREQ B | Oscillator variation / random amount (`oVAr` / `orAn`) | `oVAr` / `orAn` | 0-99 amount points |
+| Shift + FREQ A / FREQ B | Oscillator variation / random amount (`OvAr` / `OrAn`) | `OvAr` / `OrAn` | 0-99 amount points |
 
 \* Single wires for all voices: they follow the most recently played note of the layer. Everything else acts per
 voice.
@@ -1022,8 +1034,8 @@ stack mode (`FIX` → `VOL` does the same to the master volume, for both layers)
 
 The LFO rate is per voice in `PoLY` retrigger mode. Otherwise it follows the most recently played note.
 
-The oscillator destinations alter the patch's 0-99 setting amounts. `oVAr` changes the fixed profile continuously;
-`orAn` changes the random range used at note-on, and each note keeps its sampled offsets. At depth 99, the amounts
+The oscillator destinations alter the patch's 0-99 setting amounts. `OvAr` changes the fixed profile continuously;
+`OrAn` changes the random range used at note-on, and each note keeps its sampled offsets. At depth 99, the amounts
 can move by up to 99 points in either direction before the 0-99 clamp; see the Oscillator variation section for the
 cent ranges and per-voice profile table.
 
@@ -1074,7 +1086,7 @@ the Velocity routes) move by how far you turn, so nothing jumps and nothing need
 | LFO AMOUNT | The selected LFO's fade-in (`FAdE`, the same) |
 | GLIDE | Drift (`drFt`, 0-99) |
 | M TUNE | Unison detune (`dEtU`, 0-100 cents) |
-| FREQ A | Oscillator variation (`oVAr`, 0-99; the FREQ A pitch value is unchanged) |
+| FREQ A | Oscillator variation (`OvAr`, 0-99; the FREQ A pitch value is unchanged) |
 | FINE | Pitch-bend range (`bEnd`, 1-12 semitones) |
 | CUTOFF | Macro 1's offset (`nAC1`, -99 to 99): a hand-set input to the macro, saved in the patch |
 | RESONANCE | Macro 2's offset (`nAC2`) |
@@ -1143,7 +1155,7 @@ time on a page with more than 20 values), and Settings closes it.
 | 6 | `En.A` / `En.F` / `En.3` / `En.4`: envelope mode (6 again: next one; Arp Up-Dn: its trigger `tr.A`, timing `tI.A`, curve `CU.A`, cycles `Cn.A`; ATT / DEC: delay / hold) | `AdSr`, `dAHd`, `CYCL`, `8bAr` … `1-32`; trigger `dn`, `UP`; timing `SEC`, `SYnC`; curve `AnLG`, `LIn`, `SUEL`; cycles `LOOP`, `1` … `99` |
 | 7 | `bEnd`: pitch bend range | 1-12 semitones (default 2) |
 | 8 | `dEtU`: unison detune, cents between the outermost voices | 0-100 (default 14) |
-| 9 | `UOIC`: the edit layer's voice mode (press 9 again for `oVAr`, again for `orAn`) | `POLY`, `nono`, `LEG`, `rObI`; `oVAr` and `orAn`: 0-99 |
+| 9 | `UOIC`: voice mode; then `StAL`: voice stealing; then `OvAr` and `OrAn` | `POLY`, `nono`, `LEG`, `rObI`; `Stnd`, `F1rs`, `LASt`, `HIgh`, `LoSt`, `SoFt`, `LoUd`; `OvAr` / `OrAn`: 0-99 |
 | 0 | `drFt`: drift (Arp Up-Dn: `GLId`, glide mode) | 0-99; `rAtE`, `tInE` |
 
 Settings live in the patch, so save the patch to keep them.

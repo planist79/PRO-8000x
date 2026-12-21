@@ -142,8 +142,8 @@ static const param_def_t param_defs[PARAM_IDS] = {
     [121] = {PARAM_KIND_RAW, PARAM_SCOPE_LAYER, PARAM_TARGET_SETTING, SET_ENV_HOLD + 3, 4, 0, 0, 4, 0, 99, 0, "Ho.4"}, // env-hold env4
     [122] = {PARAM_KIND_RAW, PARAM_SCOPE_UI, PARAM_TARGET_SETTING, SET_EDIT_LAYER, 0, 0, 0, 0, 0, 1, 0, "Ed.Lr"}, // edit-layer
     [123] = {PARAM_KIND_RAW, PARAM_SCOPE_UI, PARAM_TARGET_SETTING, SET_LFO_SELECT, 0, 0, 0, 0, 0, 1, 0, "L.SEL"}, // lfo-select
-    [124] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_VARIATION, 0, 0, 0, 0, 0, 99, 0, "oVAr"}, // osc-variation
-    [125] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_RANDOM, 0, 0, 0, 0, 0, 99, 0, "orAn"}, // osc-random
+    [124] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_VARIATION, 0, 0, 0, 0, 0, 99, 0, "OvAr"}, // osc-variation
+    [125] = {PARAM_KIND_RAW, PARAM_SCOPE_PATCH, PARAM_TARGET_SETTING, SET_OSC_RANDOM, 0, 0, 0, 0, 0, 99, 0, "OrAn"}, // osc-random
 };
 
 #endif

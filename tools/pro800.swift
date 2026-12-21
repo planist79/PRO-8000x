@@ -1299,7 +1299,7 @@ func settings() {
         case 104: text = v == 0 ? "auto (as ever)" : v == 1 ? "stay (until something else shows)" : "\(v) s"
         case 105: text = v != 0 ? "off (quiet)" : "on (blinks on the beat)"
         case 106: text = ["standard", "gentle", "gentlest"][safe: v] ?? text
-        case 107: text = v == 0 ? "off" : "\(v)% (up to ±35 cents)"
+        case 107: text = v == 0 ? "off" : "\(v)% (up to ±20 cents)"
         case 108: text = v == 0 ? "off" : "\(v)% (up to ±\(String(format: "%.1f", 10.0 * Double(v) / 99.0)) cents)"
         case 108: text = v == 0 ? "off" : "\(v)% (up to ±\(String(format: "%.1f", 10.0 * Double(v) / 99.0)) cents)"
         case settingNames.firstIndex(of: "env-select")!: text = ["filter and amp", "env 3", "env 4", "env 3 / env 4 (Shift)"][safe: v] ?? text

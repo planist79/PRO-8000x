@@ -709,9 +709,11 @@ static const char *page_name(int page)
     if (page >= PAGE_COUNT)
         return sys_page_names[page - PAGE_COUNT];
     if (page == PAGE_VOICE && alt_page == 1)
-        return "oVAr";
+        return "StAL";
     if (page == PAGE_VOICE && alt_page == 2)
-        return "orAn";
+        return "OvAr";
+    if (page == PAGE_VOICE && alt_page == 3)
+        return "OrAn";
     if (page == PAGE_CYCLE)
         return cycle_names[alt_page][cycle_env];
     if (page == PAGE_LAYERS && alt_page)
@@ -760,7 +762,9 @@ static int setting_count(int page)
                                            4, 100};           // the edit layer's voice mode, drift 0-99
     if (page == PAGE_DRIFT && alt_page)
         return GLIDE_MODE_COUNT;
-    if (page == PAGE_VOICE && alt_page)
+    if (page == PAGE_VOICE && alt_page == 1)
+        return VOICE_STEAL_COUNT;
+    if (page == PAGE_VOICE && alt_page > 1)
         return 100;
     if (page == PAGE_LFO_TRIGGER && alt_page)
         return 99; // 1-99 cycles
@@ -787,8 +791,10 @@ static int setting_get(int page)
     case PAGE_DETUNE: return synth_detune();
     case PAGE_VOICE:
         if (alt_page == 1)
-            return synth_osc_variation();
+            return synth_voice_steal_mode(synth_edit_layer());
         if (alt_page == 2)
+            return synth_osc_variation();
+        if (alt_page == 3)
             return synth_osc_random();
         return synth_voice_mode(synth_edit_layer()) & 3;
     case PAGE_DRIFT: return alt_page ? synth_glide_mode() : synth_drift();
@@ -835,10 +841,14 @@ static void setting_set(int page, int value)
     case PAGE_DETUNE: synth_set_detune(value); break;
     case PAGE_VOICE:
         if (alt_page == 1) {
-            synth_set_osc_variation(value);
+            synth_set_voice_steal_mode(synth_edit_layer(), value);
             break;
         }
         if (alt_page == 2) {
+            synth_set_osc_variation(value);
+            break;
+        }
+        if (alt_page == 3) {
             synth_set_osc_random(value);
             break;
         }
@@ -933,13 +943,15 @@ static void show_setting(int page)
         display_text(modes[setting_get(page)]);
     } else if (page == PAGE_DRIFT)
         display_number(synth_drift());
-    else if (page == PAGE_VOICE && alt_page)
+    else if (page == PAGE_VOICE && alt_page == 1) {
+        static const char modes[VOICE_STEAL_COUNT][5] = {"Stnd", "F1rs", "LASt", "HIgh", "LoSt", "SoFt", "LoUd"};
+        display_text(modes[setting_get(page)]);
+    } else if (page == PAGE_VOICE && alt_page > 1)
         display_number(setting_get(page));
     else if (page == PAGE_VOICE) {
         static const char modes[4][5] = {"POLY", "nono", "LEG", "rObI"};
         display_text(modes[setting_get(page)]);
-    }
-    else
+    } else
         display_text(values[page][setting_get(page)]);
 }
 
@@ -1014,7 +1026,7 @@ static const char dest_names[DEST_COUNT][6] = {
     "L.rt", "L2.An", "L2.rt", "L2.Fr", "L2.FL", "L2.PU", "norP",
     "EA-A", "EA-d", "EA-S", "EA-r", "EF-A", "EF-d", "EF-S", "EF-r",
     "E3-A", "E3-d", "E3-S", "E3-r", "E4-A", "E4-d", "E4-S", "E4-r",
-    "GLId", "dEtU", "VOL", "nAC1", "nAC2", "CHAo", "CH.Uo", "CCo.A", "CCo.b", "oVAr", "orAn",
+    "GLId", "dEtU", "VOL", "nAC1", "nAC2", "CHAo", "CH.Uo", "CCo.A", "CCo.b", "OvAr", "OrAn",
 };
 _Static_assert(DEST_OSC_VARIATION == 50 && DEST_OSC_RANDOM == 51,
                "a destination's name goes in dest_names, in order"); // (a missing one is just empty)
@@ -1582,7 +1594,7 @@ static int velocity_route_full(int layer, mod_dest_t dest)
 static void shift_turn(int pot, int delta, int reading)
 {
     static const struct { uint8_t pot; char name[5]; int16_t low, high; } table[] = {
-        {POT_FREQ_A, "oVAr", 0, 99},     {POT_FREQ_B, "orAn", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},
+        {POT_FREQ_A, "OvAr", 0, 99},     {POT_FREQ_B, "OrAn", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},
         {POT_LFO_AMOUNT, "FAdE", 0, 99},
         {POT_GLIDE, "drFt", 0, 99},
         {POT_MASTER_TUNE, "dEtU", 0, 100}, {POT_FINE, "bEnd", 1, 12},      {POT_CUTOFF, "nAC1", -99, 99},
@@ -2878,7 +2890,7 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         else if (page == PAGE_SYS_HOLD)
             alt_page = !alt_page;
         else if (page == PAGE_VOICE)
-            alt_page = (alt_page + 1) % 3;
+            alt_page = (alt_page + 1) % 4;
         if (page == PAGE_CYCLE)
             cycle_env = menu_page == PAGE_CYCLE ? (cycle_env + 1) % 4 : synth_env_select() ? synth_env_select() + 1 : 0;
         if (page >= 0 && page < PAGE_ALL) {

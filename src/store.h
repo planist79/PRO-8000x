@@ -41,6 +41,7 @@ typedef struct {
     uint8_t morph;     // the morph target patch + 1; 0 = none
     uint8_t scale;     // scale | root << 4
     uint8_t voice_mode; // layer 1 mode | priority << 2, layer 2 the same << 4
+    uint8_t voice_steal[2]; // per layer: voice-stealing policy (0 = standard)
     uint8_t keytrack;  // 0 off, 1 half, 2 full
     uint16_t pots[2][POT_COUNT]; // per layer, 0..65535; shared pots are the same in both
     uint16_t extra[2][EXTRA_PARAMS]; // Env 3, Env 4, LFO 2 rate and amount per layer

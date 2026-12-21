@@ -133,6 +133,10 @@ enum { VOICE_POLY, VOICE_MONO, VOICE_LEGATO, VOICE_ROUND_ROBIN };
 enum { PRIORITY_LAST, PRIORITY_LOW, PRIORITY_HIGH };
 int synth_voice_mode(int layer);
 void synth_set_voice_mode(int layer, int bits);
+enum { VOICE_STEAL_STANDARD, VOICE_STEAL_FIRST, VOICE_STEAL_LAST, VOICE_STEAL_HIGHEST,
+       VOICE_STEAL_LOWEST, VOICE_STEAL_SOFTEST, VOICE_STEAL_LOUDEST, VOICE_STEAL_COUNT };
+int synth_voice_steal_mode(int layer);
+void synth_set_voice_steal_mode(int layer, int mode);
 // Drift: slow random wander of each voice's pitch and cutoff, 0-99
 int synth_drift(void);
 void synth_set_drift(int amount);

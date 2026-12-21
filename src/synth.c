@@ -100,6 +100,7 @@
 #define SWELL_OCTAVES         5.0f  // the swell curve's attack: 2^5 from SWELL_OFFSET below 0 to 1 above it
 #define SWELL_OFFSET          (1.0f / 31.0f)
 #define MACRO_DEAD_ZONE       0.02f // M TUNE as Macro 1: this far either side of the middle reads 0
+#define OSC_RANDOM_MAX_SEMITONES 0.04f
 // The voice VCAs are linear in amplitude above a dead zone: measured 2026-10-27, silent up to 7.3-9.0 % of the CV
 // range depending on the voice (8.9 % on voice 1, fit from -37 dB to full). The envelope starts just under the
 // lowest, so tails fade instead of stopping at about -20 dB; an idle voice still gets 0.
@@ -110,9 +111,9 @@
 #define DRIFT_PITCH_SEMITONES 0.15f // at a drift of 99
 #define DRIFT_CUTOFF_SEMITONES 1.0f
 
-// Fixed offsets in tenths of a cent. Each oscillator's voice profile averages to zero; full variation is at most 35 cents.
+// Fixed offsets in tenths of a cent. Each oscillator's voice profile averages to zero; full variation is at most 20 cents.
 static const int16_t osc_variation_tenths_cent[VOICE_COUNT][2] = {
-    {-280, 105}, {158, -333}, {350, -157}, {-70, 280}, {210, -350}, {-350, 70}, {70, 245}, {-88, 140},
+    {-160, 60}, {90, -190}, {200, -90}, {-40, 160}, {120, -200}, {-200, 40}, {40, 140}, {-50, 80},
 };
 
 #define LAYERS 2
@@ -197,7 +198,7 @@ static float bend[LAYERS], mod_wheel[LAYERS], aftertouch[LAYERS]; // per layer, 
 static float pedal[LAYERS], cc_source[2][LAYERS];                 // the pedal (0 / 1) and CC A / B (0..1) per layer
 static int cc_number[2] = {11, 2};                                // CC A / B: expression and breath by default
 static int bend_range = BEND_DEFAULT, detune = DETUNE_DEFAULT;
-static uint8_t voice_mode[LAYERS], priority[LAYERS]; // VOICE_* and PRIORITY_* (synth.h)
+static uint8_t voice_mode[LAYERS], priority[LAYERS], voice_steal[LAYERS]; // voice allocation settings (synth.h)
 static int round_robin_next[LAYERS] = {-1, -1};
 static int drift_amount;                             // 0..99
 static glide_mode_t glide_mode;
@@ -679,6 +680,14 @@ void synth_set_voice_mode(int layer, int bits)
     round_robin_next[layer] = -1;
 }
 
+int synth_voice_steal_mode(int layer) { return voice_steal[layer]; }
+
+void synth_set_voice_steal_mode(int layer, int mode)
+{
+    if (layer >= 0 && layer < LAYERS && mode >= 0 && mode < VOICE_STEAL_COUNT)
+        voice_steal[layer] = (uint8_t)mode;
+}
+
 int synth_drift(void) { return drift_amount; }
 void synth_set_drift(int amount) { drift_amount = amount < 0 ? 0 : amount > 99 ? 99 : amount; }
 glide_mode_t synth_glide_mode(void) { return glide_mode; }
@@ -1154,6 +1163,8 @@ void synth_apply_patch(const patch_t *patch)
         if (voice_mode[l] > VOICE_ROUND_ROBIN) voice_mode[l] = VOICE_POLY;
         round_robin_next[l] = -1;
         if (priority[l] > PRIORITY_HIGH) priority[l] = PRIORITY_LAST;
+        voice_steal[l] = patch->voice_steal[l] < VOICE_STEAL_COUNT
+            ? patch->voice_steal[l] : VOICE_STEAL_STANDARD;
     }
     synth_set_drift(patch->drift);
     synth_set_glide_mode((glide_mode_t)patch->glide_mode);
@@ -1220,6 +1231,8 @@ void synth_capture_patch(patch_t *patch)
     patch->lfo_restart_keys = lfo_restart_keys;
     patch->split = (uint8_t)split_note;
     patch->voice_mode = (uint8_t)(voice_mode[0] | priority[0] << 2 | voice_mode[1] << 4 | priority[1] << 6);
+    for (int l = 0; l < LAYERS; l++)
+        patch->voice_steal[l] = voice_steal[l];
     patch->drift = (uint8_t)drift_amount;
     patch->glide_mode = (uint8_t)glide_mode;
     patch->morph = (uint8_t)morph_target;
@@ -1253,9 +1266,30 @@ void synth_manual(void)
 
 // --- notes ---
 
-// Within one layer's voices: the voice already on this key and chord slot, then the oldest silent one, then the
-// quietest released (so a long tail plays on while a nearly silent one is taken), then the oldest. In stacks of `size`
-// voices, by each stack's first voice (its voices play together); the voices left over don't play.
+static float stack_level(int voice, int size)
+{
+    float level = 0;
+    for (int i = 0; i < size; i++)
+        level += voices[voice + i].amp.level;
+    return level;
+}
+
+static int steals_before(int candidate, int best, int size, int mode)
+{
+    const voice_t *x = &voices[candidate], *y = &voices[best];
+    switch (mode) {
+    case VOICE_STEAL_FIRST: return x->started < y->started;
+    case VOICE_STEAL_LAST: return x->started > y->started;
+    case VOICE_STEAL_HIGHEST: return x->note > y->note;
+    case VOICE_STEAL_LOWEST: return x->note < y->note;
+    case VOICE_STEAL_SOFTEST: return stack_level(candidate, size) < stack_level(best, size);
+    case VOICE_STEAL_LOUDEST: return stack_level(candidate, size) > stack_level(best, size);
+    default: return 0;
+    }
+}
+
+// Keep idle and released voices ahead of active ones. Only when every candidate is gated does the chosen
+// voice-stealing mode rank them. In stacks, each candidate is the first voice in a group that plays together.
 static int allocate(int layer, uint8_t key, int slot, int size)
 {
     int first, end, best = -1;
@@ -1267,16 +1301,27 @@ static int allocate(int layer, uint8_t key, int slot, int size)
         if (start < first || start >= end || (start - first) % size)
             start = first;
         int offset = (start - first) / size;
-        for (int pass = 0; pass < 3; pass++)
+        for (int pass = 0; pass < 3; pass++) {
+            int best_rr = -1;
             for (int i = 0; i < groups; i++) {
                 int v = first + ((offset + i) % groups) * size;
                 voice_t *x = &voices[v];
                 int ok = pass == 0 ? !x->gate && x->amp.stage == ENV_IDLE : pass == 1 ? !x->gate : 1;
                 if (ok) {
-                    round_robin_next[layer] = v + size < end ? v + size : first;
-                    return v;
+                    if (pass == 2 && voice_steal[layer] != VOICE_STEAL_STANDARD) {
+                        if (best_rr < 0 || steals_before(v, best_rr, size, voice_steal[layer]))
+                            best_rr = v;
+                    } else {
+                        best_rr = v;
+                        break;
+                    }
                 }
             }
+            if (best_rr >= 0) {
+                round_robin_next[layer] = best_rr + size < end ? best_rr + size : first;
+                return best_rr;
+            }
+        }
     }
     for (int v = first; v < end; v += size)
         if (voices[v].key == key && voices[v].slot == slot && (voices[v].gate || voices[v].amp.stage != ENV_IDLE))
@@ -1285,8 +1330,11 @@ static int allocate(int layer, uint8_t key, int slot, int size)
         for (int v = first; v < end; v += size) {
             voice_t *x = &voices[v];
             int ok = pass == 0 ? !x->gate && x->amp.stage == ENV_IDLE : pass == 1 ? !x->gate : 1;
-            if (ok && (best < 0 || (pass == 1 ? x->amp.level < voices[best].amp.level
-                                               : x->started < voices[best].started)))
+            if (ok && (best < 0
+                       || (pass == 2 && voice_steal[layer] != VOICE_STEAL_STANDARD
+                           ? steals_before(v, best, size, voice_steal[layer])
+                           : pass == 1 ? x->amp.level < voices[best].amp.level
+                                       : x->started < voices[best].started)))
                 best = v;
         }
     return best;
@@ -1812,6 +1860,7 @@ void synth_copy_layer(int from, int to)
     voice_mode[to] = voice_mode[from];
     round_robin_next[to] = -1;
     priority[to] = priority[from];
+    voice_steal[to] = voice_steal[from];
     synth_set_chord(to, chord[from]);
     if (to == edit_layer)
         for (int i = 0; i < PARAM_COUNT; i++)
@@ -3149,8 +3198,8 @@ static void voice_slow(int v, float dt)
         evaluate_routes(l, v, mod, 0);
         if (x->osc_random_pending) {
             float amount = clamp01((float)osc_random / 99.0f + mod[DEST_OSC_RANDOM]);
-            x->osc_random_pitch[0] = amount > 0 ? osc_random_signed() * amount / 10.0f : 0;
-            x->osc_random_pitch[1] = amount > 0 ? osc_random_signed() * amount / 10.0f : 0;
+            x->osc_random_pitch[0] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
+            x->osc_random_pitch[1] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
             x->osc_random_pending = 0;
         }
         if (dt > 0 && glide_mode == GLIDE_FIXED_TIME) {

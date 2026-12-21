@@ -622,7 +622,7 @@
         <tr><td><kbd>6</kbd></td><td><code class="lcd">En.x</code> envelope mode (<kbd>Arp Up-Dn</kbd>: <code class="lcd">tr.x</code> trigger, <code class="lcd">tI.x</code> timing, <code class="lcd">CU.x</code> curve, <code class="lcd">Cn.x</code> cycles; ATT / DEC: delay / hold)</td></tr>
         <tr><td><kbd>7</kbd></td><td><code class="lcd">bEnd</code> bend range, 1-12 st</td></tr>
         <tr><td><kbd>8</kbd></td><td><code class="lcd">dEtU</code> unison detune, 0-100 ct</td></tr>
-        <tr><td><kbd>9</kbd></td><td><code class="lcd">UOIC</code> voice mode; press <kbd>9</kbd> again for <code class="lcd">oVAr</code>, again for <code class="lcd">orAn</code>, then back to <code class="lcd">UOIC</code></td></tr>
+        <tr><td><kbd>9</kbd></td><td><code class="lcd">UOIC</code> voice mode; press <kbd>9</kbd> again for <code class="lcd">StAL</code> voice stealing, then <code class="lcd">OvAr</code>, <code class="lcd">OrAn</code>, then back to <code class="lcd">UOIC</code></td></tr>
         <tr><td><kbd>0</kbd></td><td><code class="lcd">drFt</code> drift, 0-99</td></tr>
       </table>
       <p class="dim small"><kbd>Settings</kbd> opens and closes it; <kbd>VALUE</kbd> changes<span data-needs="initPatch"> (<kbd>Shift</kbd>: ten at a time on pages with more than 20 values)</span>. Settings live in the patch: save to keep them.</p>
@@ -3156,14 +3156,14 @@ function unisonVoicesKnob() {
 }
 function oscVariationKnob() {
   const e = settingKnob("oscVariation", "Oscillator variation",
-    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±35 cents",
+    "fixed, repeatable pitch offsets for each voice and oscillator; 0 preserves calibrated tuning, 99 reaches ±20 cents",
     u => u === 0 ? "off" : `${Math.round(u * 99)}%`);
   e.dataset.needs = "oscVariation";
   return e;
 }
 function oscRandomKnob() {
   const e = settingKnob("oscRandom", "Oscillator random",
-    "independent random pitch offsets for each voice and oscillator, chosen at note-on and held for the note; 0 preserves the sound, 99 reaches ±10 cents",
+    "independent random pitch offsets for each voice and oscillator, chosen at note-on and held for the note; 0 preserves the sound, 99 reaches ±4 cents",
     u => u === 0 ? "off" : `±${(10 * u).toFixed(1)} ct`);
   e.dataset.needs = "oscRandom";
   return e;

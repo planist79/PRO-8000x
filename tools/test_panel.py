@@ -103,6 +103,7 @@ BUTTON = {str(i): i for i in range(10)}
 BUTTON.update({n: 10 + i for i, n in enumerate(["PRESET", "PERF", "SETTINGS", "TUNE", "SHIFT", "CLOCK", "REC", "SEQ1", "SEQ2", "ARP_UP", "ASSIGN"])})
 CV_OSC_A1, CV_OSC_B1 = 0, 8
 CV_AMP1, CV_FIL1, CV_NOISE, CV_PW_A = 24, 16, 36, 38
+STEAL_STANDARD, STEAL_FIRST, STEAL_LAST, STEAL_HIGHEST, STEAL_LOWEST, STEAL_SOFTEST, STEAL_LOUDEST = range(7)
 VELOCITY, VCA, CUTOFF = pro800.SOURCE_NAMES.index("velocity"), pro800.DEST_NAMES.index("vca"), pro800.DEST_NAMES.index("cutoff")
 INIT_ROUTES = [(VELOCITY, VCA, 70), (VELOCITY, CUTOFF, 20)]  # src/main.c, init_patch(); MANUAL, the mod matrix
 KNOB_START = [(VELOCITY, VCA, 40), (VELOCITY, CUTOFF, 20)]  # where the knob tests begin: their setUp sets it, whatever init holds
@@ -296,8 +297,11 @@ class Synth:
 
     def probe(self):
         d = self.reply(0x55)
+        notes_at = len(d) - 3 * 8
         return {"held": [list(d[1 + 5 * l:1 + 5 * l + d[5 * l]]) for l in range(2)],
-                "gates": [d[10 + 3 * v] for v in range(8)], "amp": [d[11 + 3 * v] for v in range(8)]}
+                "gates": [d[10 + 3 * v] for v in range(8)], "amp": [d[11 + 3 * v] for v in range(8)],
+                "keys": [d[notes_at + 3 * v] for v in range(8)],
+                "notes": [d[notes_at + 3 * v + 1] for v in range(8)]}
 
     def gated(self):
         return [v for v, g in enumerate(self.probe()["gates"]) if g]
@@ -1809,7 +1813,7 @@ class InitRoutes(PanelTest):
         before_pitch = self.s.params_raw()["freq-b"]
         self.s.hold("SHIFT")
         self.s.pot("FREQ_B", 60 / 99)
-        self.assertShows("orAn")
+        self.assertShows("OrAn")
         self.s.ms(520)
         self.assertShows("  60")
         self.assertEqual(self.s.settings()["osc-random"], 60)
@@ -2583,7 +2587,7 @@ class Shift(PanelTest):
         return value
 
     def test_names_then_value(self):
-        for pot, name in (("FREQ_A", "oVAr"), ("FREQ_B", "orAn"), ("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
+        for pot, name in (("FREQ_A", "OvAr"), ("FREQ_B", "OrAn"), ("LFO_FREQ", "dLY"), ("LFO_AMOUNT", "FAdE"), ("GLIDE", "drFt"), ("MASTER_TUNE", "dEtU"), ("FINE", "bEnd"),
                           ("CUTOFF", "nAC1"), ("RESONANCE", "nAC2"), ("A_LEVEL", "CC.A"), ("B_LEVEL", "CC.b"), ("NOISE", "CHnL"), ("MASTER_VOL", "VE.A"), ("FIL_ENV_AMT", "VE.F")):
             with self.subTest(pot=pot):
                 value = self.secondary(pot, name)
@@ -2596,7 +2600,7 @@ class Shift(PanelTest):
         before_pitch = self.s.params_raw()["freq-a"]
         self.s.hold("SHIFT")
         self.s.pot("FREQ_A", 60 / 99)
-        self.assertShows("oVAr")
+        self.assertShows("OvAr")
         self.s.ms(520)
         self.assertShows("  60")
         self.assertEqual(self.s.settings()["osc-variation"], 60)
@@ -2761,11 +2765,14 @@ class SettingsMenu(PanelTest):
         self.open("9")
         self.assertShows("UOIC")
         self.s.press("9")
-        self.assertShows("oVAr")
+        self.assertShows("StAL")
+        self.s.turn(3)
+        self.s.press("9")
+        self.assertShows("OvAr")
         self.s.turn(1)
         self.assertEqual(self.s.settings()["osc-variation"], 1)
         self.s.press("9")
-        self.assertShows("orAn")
+        self.assertShows("OrAn")
         self.s.turn(1)
         self.assertEqual(self.s.settings()["osc-random"], 1)
         self.s.press("9")
@@ -4976,7 +4983,7 @@ class ModAssign(PanelTest):
         for _ in range(48):
             self.s.turn(1)
             names.append(self.s.shows())
-        for wanted in ("oVAr", "orAn", "PIt", "CUt", "norP", "dEtU", "VOL", "EA-S"):
+        for wanted in ("OvAr", "OrAn", "PIt", "CUt", "norP", "dEtU", "VOL", "EA-S"):
             self.assertIn(readable(segments_of(wanted)), names)
         self.s.press("ASSIGN")
 
@@ -5004,7 +5011,7 @@ class ModAssign(PanelTest):
         lfo = [r(n) for n in ("L.rt", "L.An", "L.Fr", "L.FL", "L.PU")]
         i = dests.index(lfo[0])
         self.assertEqual(dests[i:i + 5], lfo, "LFO 1's destinations side by side")
-        self.assertEqual(dests[:5], [r("P.A"), r("P.b"), r("oVAr"), r("orAn"), r("PIt")])
+        self.assertEqual(dests[:5], [r("P.A"), r("P.b"), r("OvAr"), r("OrAn"), r("PIt")])
         self.s.press("ASSIGN")
 
     def blinks(self, ms=1000):
@@ -6258,7 +6265,7 @@ class OscillatorVariation(PanelTest):
         self.s.ms(10)
         self.assertEqual(self.pitch_cvs(), varied)
 
-    def test_full_amount_reaches_35_cents_across_the_voice_profile(self):
+    def test_full_amount_reaches_20_cents_across_the_voice_profile(self):
         self.s.setting("drift", 0)
         for note in range(60, 68):
             self.s.note(note)
@@ -6273,7 +6280,7 @@ class OscillatorVariation(PanelTest):
             abs(varied[cv + voice] - standard[cv + voice]) / CV_PER_SEMITONE * 100
             for voice in voices for cv in (CV_OSC_A1, CV_OSC_B1)
         ]
-        self.assertAlmostEqual(max(cents), 35, delta=0.5)
+        self.assertAlmostEqual(max(cents), 20, delta=0.5)
 
     def test_amount_is_saved_with_the_patch(self):
         self.s.setting("osc-variation", 73)
@@ -6314,8 +6321,8 @@ class OscillatorVariation(PanelTest):
         offsets = [tuple(varied[v][i] - standard[v][i] for i in range(2)) for v in range(8)]
         self.assertTrue(any(a or b for a, b in offsets), "notes receive changing random offsets")
         for a, b in offsets:
-            self.assertLessEqual(abs(a) / CV_PER_SEMITONE * 100, 20.5, "two oscillator A samples stay within a 20-cent span")
-            self.assertLessEqual(abs(b) / CV_PER_SEMITONE * 100, 20.5, "two oscillator B samples stay within a 20-cent span")
+            self.assertLessEqual(abs(a) / CV_PER_SEMITONE * 100, 8.5, "two oscillator A samples stay within an 8-cent span")
+            self.assertLessEqual(abs(b) / CV_PER_SEMITONE * 100, 8.5, "two oscillator B samples stay within an 8-cent span")
 
     def test_random_amount_is_saved_with_the_patch(self):
         self.s.setting("osc-random", 81)
@@ -6336,7 +6343,7 @@ class OscillatorVariation(PanelTest):
         self.s.request(0x56, 0, fixed, variation, 0, 198)
         self.s.ms(20)
         after_variation = self.pitch_cvs()
-        self.assertNotEqual(before, after_variation, "oVAr route adds the full deterministic profile")
+        self.assertNotEqual(before, after_variation, "OvAr route adds the full deterministic profile")
 
     def test_oscillator_random_is_a_mod_destination(self):
         fixed = pro800.SOURCE_NAMES.index("fixed")
@@ -6478,10 +6485,82 @@ class MidiPlaying(PanelTest):
 
 
 class VoiceModes(PanelTest):
+    def set_steal_mode(self, mode):
+        self.s.press("SETTINGS")
+        self.s.press("9", "9")
+        current = getattr(self, "steal_mode", STEAL_STANDARD)
+        self.s.turn((mode - current) % 7)
+        self.steal_mode = mode
+        self.s.press("SETTINGS")
+
+    def stolen_voice(self, mode, pitches):
+        self.set_steal_mode(mode)
+        for note in pitches:
+            self.s.note(note)
+        self.s.note(90)
+        notes = self.s.probe()["notes"]
+        return notes.index(90)
+
     def test_poly(self):
         for note in (60, 64, 67):
             self.s.note(note)
         self.assertEqual(len(self.s.gated()), 3)
+
+    def test_first_steals_the_oldest_active_note(self):
+        self.assertEqual(self.stolen_voice(STEAL_FIRST, (67, 60, 65, 62, 64, 61, 66, 63)), 0)
+
+    def test_last_steals_the_newest_active_note(self):
+        self.assertEqual(self.stolen_voice(STEAL_LAST, (67, 60, 65, 62, 64, 61, 66, 63)), 7)
+
+    def test_highest_steals_the_highest_pitch(self):
+        self.assertEqual(self.stolen_voice(STEAL_HIGHEST, (67, 60, 65, 62, 64, 61, 66, 63)), 0)
+
+    def test_lowest_steals_the_lowest_pitch(self):
+        self.assertEqual(self.stolen_voice(STEAL_LOWEST, (67, 60, 65, 62, 64, 61, 66, 63)), 1)
+
+    def test_idle_and_released_voices_precede_the_selected_stealing_mode(self):
+        self.set_steal_mode(STEAL_FIRST)
+        for note in range(60, 67):
+            self.s.note(note)
+        self.s.note(80)
+        self.assertEqual(self.s.probe()["notes"].index(80), 7)
+        self.s.note_off(80)
+        self.s.note(81)
+        self.assertEqual(self.s.probe()["notes"].index(81), 7)
+
+    def test_softest_steals_the_quietest_active_voice(self):
+        self.set_steal_mode(STEAL_SOFTEST)
+        self.s.param(0, "amp-att", 0x2000)
+        for note in range(60, 68):
+            self.s.note(note)
+            self.s.ms(100)
+        levels = [self.s.cvs()[CV_AMP1 + voice] for voice in range(8)]
+        expected = min(range(8), key=lambda voice: levels[voice])
+        self.s.note(90)
+        self.assertEqual(self.s.probe()["notes"].index(90), expected)
+
+    def test_loudest_steals_the_loudest_active_voice(self):
+        self.set_steal_mode(STEAL_LOUDEST)
+        self.s.param(0, "amp-att", 0x2000)
+        for note in range(60, 68):
+            self.s.note(note)
+            self.s.ms(100)
+        levels = [self.s.cvs()[CV_AMP1 + voice] for voice in range(8)]
+        expected = max(range(8), key=lambda voice: levels[voice])
+        self.s.note(90)
+        self.assertEqual(self.s.probe()["notes"].index(90), expected)
+
+    def test_voice_stealing_mode_is_saved_with_the_patch(self):
+        self.set_steal_mode(STEAL_HIGHEST)
+        self.s.request(0x5D, 0, 127)
+        self.assertEqual(self.s.memory()[(128 - 1) * 768 + 475], STEAL_HIGHEST)
+        self.set_steal_mode(STEAL_STANDARD)
+        self.s.request(0x5C, 0, 127)
+        self.s.press("SETTINGS")
+        self.s.press("9", "9")
+        self.s.ms(700)
+        self.assertShows("HIgh")
+        self.s.press("SETTINGS")
 
     def test_round_robin_repeated_notes_take_the_next_voice(self):
         self.s.setting("voice 1", 3)
