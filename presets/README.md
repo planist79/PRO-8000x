@@ -50,6 +50,8 @@ and oscillator, up to ±20 cents; omitted values default to 0, preserving calibr
 reads and writes this format too (Sound as JSON): open one of these files there to load it
 into the sound without the tool, or download the sound you're playing as a file like these, which `install.sh` then
 installs (give it a `slot`). It adds a `firmware` key, the version it was read from, which nothing here needs.
+The patch settings `"note-center 1"` and `"note-center 2"` accept MIDI notes 0-127 (default 60).
+`"filter-variation"` and `"env-variation"` are `"off"` or `"on"` and default to off.
 
 ## The files
 

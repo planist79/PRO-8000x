@@ -158,6 +158,7 @@ typedef struct {
     uint8_t glide_note;
     float random;     // -1..1, new for every note
     float osc_random_pitch[2]; // independent note-held pitch offsets for A and B, in semitones
+    float filter_random, env_random, env_variation;
     uint8_t osc_random_pending;
     float pressure;   // poly aftertouch, 0..1
     float drift[2], drift_to[2], drift_timer; // pitch and cutoff wander, -1..1
@@ -194,11 +195,13 @@ typedef struct {
 
 static voice_t voices[VOICE_COUNT]; // in .bss: synth_init() sets every voice before the engine runs
 static uint32_t allocations, random_state = 0x2545F491u, osc_random_state = 0x6D2B79F5u;
+static uint32_t variation_random_state = 0xD1B54A35u;
 static float bend[LAYERS], mod_wheel[LAYERS], aftertouch[LAYERS]; // per layer, for channel mode; bend -1..1
 static float pedal[LAYERS], cc_source[2][LAYERS];                 // the pedal (0 / 1) and CC A / B (0..1) per layer
 static int cc_number[2] = {11, 2};                                // CC A / B: expression and breath by default
 static int bend_range = BEND_DEFAULT, detune = DETUNE_DEFAULT;
 static uint8_t voice_mode[LAYERS], priority[LAYERS], voice_steal[LAYERS]; // voice allocation settings (synth.h)
+static uint8_t note_center[LAYERS] = {60, 60};
 static int round_robin_next[LAYERS] = {-1, -1};
 static int drift_amount;                             // 0..99
 static glide_mode_t glide_mode;
@@ -240,6 +243,7 @@ static uint8_t env_curve[LAYERS];                       // 2 bits per envelope, 
 static uint8_t env_time_scale;                          // one patch-wide mapping for all envelope time knobs
 static uint8_t osc_variation;                            // 0-99, patch-wide amount for fixed oscillator offsets
 static uint8_t osc_random;                               // 0-99, patch-wide amount for note-held random offsets
+static uint8_t variation_flags;
 static uint8_t env_delay[LAYERS][4], env_hold[LAYERS][4]; // 0-99
 static uint8_t env_count[LAYERS][4];                      // cycles, 0 = endless
 static uint8_t env_tempo[LAYERS];                         // a bit per envelope: stage times in note values
@@ -576,6 +580,8 @@ int synth_osc_variation(void) { return osc_variation; }
 void synth_set_osc_variation(int amount) { osc_variation = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
 int synth_osc_random(void) { return osc_random; }
 void synth_set_osc_random(int amount) { osc_random = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
+int synth_variation_flags(void) { return variation_flags; }
+void synth_set_variation_flags(int flags) { variation_flags = (uint8_t)(flags & 3); }
 
 int synth_lfo2_dests(int layer) { return lfo2_dests[layer]; }
 
@@ -648,6 +654,11 @@ void synth_set_pickup(int on)
 int synth_keytrack(void) { return keytrack_setting; }
 
 void synth_set_keytrack(int amount) { keytrack_setting = amount < 0 ? 0 : amount > 2 ? 2 : amount; }
+int synth_note_center(int layer) { return note_center[layer & 1]; }
+void synth_set_note_center(int layer, int note)
+{
+    note_center[layer & 1] = (uint8_t)(note < 0 ? 0 : note > 127 ? 127 : note);
+}
 
 int synth_env_select(void) { return env_select; }
 
@@ -844,6 +855,10 @@ static int via_allowed(unsigned via, unsigned dest)
     if (via < VIA_SOURCE || s == SRC_NONE || s >= SRC_COUNT || s == SRC_FIXED)
         return 0;
     return !((s == SRC_MACRO1 || s == SRC_MACRO2) && (dest == DEST_MACRO1 || dest == DEST_MACRO2));
+}
+int synth_via_allowed(int via, int dest)
+{
+    return via >= 0 && dest >= 0 && dest < DEST_COUNT && via_allowed((unsigned)via, (unsigned)dest);
 }
 
 static int move_route(int layer, mod_source_t source, mod_dest_t dest, mod_source_t to_source, mod_dest_t to_dest,
@@ -1105,6 +1120,7 @@ void synth_apply_patch(const patch_t *patch)
     synth_set_env_time_scale(patch->env_time_scale);
     synth_set_osc_variation(patch->osc_variation);
     synth_set_osc_random(patch->osc_random);
+    synth_set_variation_flags(patch->variation_flags);
     for (int i = 0; i < PARAM_COUNT; i++) {
         latched[i] = i == POT_MASTER_VOL && (latched[i] || !pots_primed); // M VOL: where its knob is, unless Shift took it
         pickup_side[i] = 0;
@@ -1165,6 +1181,8 @@ void synth_apply_patch(const patch_t *patch)
         if (priority[l] > PRIORITY_HIGH) priority[l] = PRIORITY_LAST;
         voice_steal[l] = patch->voice_steal[l] < VOICE_STEAL_COUNT
             ? patch->voice_steal[l] : VOICE_STEAL_STANDARD;
+        note_center[l] = patch->note_center[l] && patch->note_center[l] <= 128
+            ? patch->note_center[l] - 1 : 60;
     }
     synth_set_drift(patch->drift);
     synth_set_glide_mode((glide_mode_t)patch->glide_mode);
@@ -1217,6 +1235,7 @@ void synth_capture_patch(patch_t *patch)
     patch->env_time_scale = env_time_scale;
     patch->osc_variation = osc_variation;
     patch->osc_random = osc_random;
+    patch->variation_flags = variation_flags;
     patch->switches = 0;
     for (int s = 0; s < SWITCH_COUNT; s++)
         if ((s <= SWITCH_UNISON || s == SWITCH_SYNC) && sw((switch_t)s)) // the latching buttons only
@@ -1231,8 +1250,10 @@ void synth_capture_patch(patch_t *patch)
     patch->lfo_restart_keys = lfo_restart_keys;
     patch->split = (uint8_t)split_note;
     patch->voice_mode = (uint8_t)(voice_mode[0] | priority[0] << 2 | voice_mode[1] << 4 | priority[1] << 6);
-    for (int l = 0; l < LAYERS; l++)
+    for (int l = 0; l < LAYERS; l++) {
         patch->voice_steal[l] = voice_steal[l];
+        patch->note_center[l] = (uint8_t)(note_center[l] + 1);
+    }
     patch->drift = (uint8_t)drift_amount;
     patch->glide_mode = (uint8_t)glide_mode;
     patch->morph = (uint8_t)morph_target;
@@ -1821,6 +1842,82 @@ void synth_set_macro_offset(int layer, int which, int value)
     macro_offset[layer & 1][which & 1] = (int8_t)(value < -99 ? -99 : value > 99 ? 99 : value);
 }
 
+void synth_copy_envelope(int from, int to, int env)
+{
+    if (from < 0 || from >= LAYERS || to < 0 || to >= LAYERS || from == to || env < 0 || env >= 4)
+        return;
+    for (int s = 0; s < 4; s++) {
+        int p = env_params[env][s];
+        layer_param[to][p] = layer_param[from][p];
+        if (to == edit_layer)
+            unlatch(p);
+    }
+    int bit = 1 << env, shift = 2 * env;
+    env_cycle[to] = (uint8_t)((env_cycle[to] & ~bit) | (env_cycle[from] & bit));
+    synth_set_env_trigger(to, (env_trigger[to] & ~bit) | (env_trigger[from] & bit));
+    env_dahdsr[to] = (uint8_t)((env_dahdsr[to] & ~bit) | (env_dahdsr[from] & bit));
+    env_tempo[to] = (uint8_t)((env_tempo[to] & ~bit) | (env_tempo[from] & bit));
+    env_curve[to] = (uint8_t)((env_curve[to] & ~(3 << shift)) | (env_curve[from] & (3 << shift)));
+    env_sync[to][env] = env_sync[from][env];
+    env_delay[to][env] = env_delay[from][env];
+    env_hold[to][env] = env_hold[from][env];
+    env_count[to][env] = env_count[from][env];
+}
+
+int synth_copy_lfo(int from, int to, int which)
+{
+    if (from < 0 || from >= LAYERS || to < 0 || to >= LAYERS || from == to || which < 0 || which > 1)
+        return 0;
+    int source = which ? SRC_LFO2 : SRC_LFO, uni = which ? SRC_LFO2_UNI : SRC_LFO_UNI;
+    int available = 0, needed = 0;
+    for (int r = 0; r < ROUTES; r++) {
+        int s = routes[to][r].source;
+        if (s == SRC_NONE || s == source || s == uni)
+            available++;
+        s = routes[from][r].source;
+        if ((s == source || s == uni) && routes[from][r].depth && !(route_both[from] >> r & 1))
+            needed++;
+    }
+    if (needed > available)
+        return 0;
+    for (int r = 0; r < ROUTES; r++) {
+        int s = routes[to][r].source;
+        if (s == source || s == uni) {
+            routes[to][r] = (route_t){0};
+            route_via[to][r] = route_fine[to][r] = 0;
+            route_both[to] &= (uint16_t)~(1u << r);
+            route_waiting[to] &= (uint16_t)~(1u << r);
+        }
+    }
+    for (int r = 0; r < ROUTES; r++) {
+        int s = routes[from][r].source;
+        if ((s != source && s != uni) || !routes[from][r].depth || (route_both[from] >> r & 1))
+            continue;
+        for (int dst = 0; dst < ROUTES; dst++)
+            if (routes[to][dst].source == SRC_NONE) {
+                routes[to][dst] = routes[from][r];
+                route_via[to][dst] = route_via[from][r];
+                route_fine[to][dst] = route_fine[from][r];
+                route_both[to] &= (uint16_t)~(1u << dst);
+                route_waiting[to] &= (uint16_t)~(1u << dst);
+                break;
+            }
+    }
+    int rate = which ? PARAM_LFO2_RATE : POT_LFO_FREQ, amount = which ? PARAM_LFO2_AMOUNT : POT_LFO_AMOUNT;
+    layer_param[to][rate] = layer_param[from][rate];
+    layer_param[to][amount] = layer_param[from][amount];
+    if (to == edit_layer) {
+        unlatch(rate);
+        unlatch(amount);
+    }
+    lfo_shape[to][which] = lfo_shape[from][which];
+    lfo_pattern[LFO_ID(to, which)] = lfo_pattern[LFO_ID(from, which)];
+    lfo_step_count[LFO_ID(to, which)] = lfo_step_count[LFO_ID(from, which)];
+    if (which)
+        lfo2_dests[to] = lfo2_dests[from];
+    return 1;
+}
+
 void synth_copy_layer(int from, int to)
 {
     if (from == to || from < 0 || from >= LAYERS || to < 0 || to >= LAYERS)
@@ -1861,6 +1958,7 @@ void synth_copy_layer(int from, int to)
     round_robin_next[to] = -1;
     priority[to] = priority[from];
     voice_steal[to] = voice_steal[from];
+    note_center[to] = note_center[from];
     synth_set_chord(to, chord[from]);
     if (to == edit_layer)
         for (int i = 0; i < PARAM_COUNT; i++)
@@ -2756,7 +2854,6 @@ static float source_value(const voice_t *x, int voice, int layer, int source)
     case SRC_ENV4: return x->env4.level;
     case SRC_RANDOM: return x->random;
     case SRC_DRIFT: return x->wander;
-    case SRC_NOTE: return (x->pitch - 60.0f) / 60.0f;
     case SRC_SEQ_A: case SRC_SEQ_B: case SRC_SEQ_C: case SRC_SEQ_D: return seq_lane(source - SRC_SEQ_A);
     default: return 0;
     }
@@ -2815,10 +2912,12 @@ static int newest_layer(void)
 
 // A route's source for a voice. Into the chord voicing Note is the chord's key, not the voice's pitch, which the
 // voicing itself moves (a held chord would go back and forth between two voicings)
-static float route_source(int voice, int layer, int source, int dest)
+static float route_source(int voice, int layer, int owner, int source, int dest)
 {
-    if (source == SRC_NOTE && dest == DEST_CHORD_VOICING)
-        return ((float)voices[voice].key - 60.0f) / 60.0f;
+    if (source == SRC_NOTE) {
+        float note = dest == DEST_CHORD_VOICING ? (float)voices[voice].key : voices[voice].pitch;
+        return (note - (float)note_center[owner]) / 60.0f;
+    }
     return source_value(&voices[voice], voice, layer, source);
 }
 
@@ -2845,7 +2944,7 @@ static void evaluate_routes(int layer, int voice, float *mod, int fast)
                 || (both && !one_layer() && summed_wire(x->dest) && layer != newest_layer())
                 || (x->source == SRC_RELEASE_VELOCITY && voices[voice].gate)) // nothing until the key is up (#8)
                 continue;
-            float value = route_source(voice, layer, x->source, x->dest);
+            float value = route_source(voice, layer, owner, x->source, x->dest);
             float depth = (float)(x->depth * 10 + route_fine[owner][r]) / 990.0f;
             if ((x->dest == DEST_VCA || x->dest == DEST_VOLUME) && !bipolar(x->source)) {
                 value -= 1.0f;
@@ -2858,7 +2957,7 @@ static void evaluate_routes(int layer, int voice, float *mod, int fast)
                 depth *= depth < 0 ? -depth : depth;
             if (via && !(via_source(via) == SRC_RELEASE_VELOCITY && voices[voice].gate)) // a held key's rVEL Via: x1
                 // after the depth's curve, so it scales the result in a straight line
-                depth *= via_source(via) ? route_source(voice, layer, via_source(via), x->dest) : (float)via / 100.0f;
+                depth *= via_source(via) ? route_source(voice, layer, owner, via_source(via), x->dest) : (float)via / 100.0f;
             mod[x->dest] += value * depth;
         }
     }
@@ -2972,7 +3071,8 @@ void synth_tick(float dt, int cutoff, unsigned pitch_voices)
         x->lfo_gain[1] = lfo_fade_gain(1, x->lfo_age, new_note ? 0 : x->lfo_gain[1]);
         env_t *envs[4] = {&x->amp, &x->filter, &x->env3, &x->env4};
         for (int e = 0; e < (uses_env34[l] ? 4 : 2); e++) { // Env 3 / 4 wait where they are until a route reads them
-            if (!x->env_modded) {
+            int vary = (variation_flags & 2) && !tempo_env(env_layer(l, e), e) && !rates[l][e].synced;
+            if (!x->env_modded && !vary) {
                 env_update(envs[e], dt, &rates[l][e]);
                 continue;
             }
@@ -2984,6 +3084,16 @@ void synth_tick(float dt, int cutoff, unsigned pitch_voices)
             r.decay_s /= x->env_rate_mul[e][1];
             r.rest /= x->env_rate_mul[e][2];
             r.sustain = clamp01(r.sustain + x->env_sus_add[e]);
+            if (vary) {
+                float time = 1.0f + x->env_variation;
+                r.attack /= time;
+                r.decay /= time;
+                r.release /= time;
+                r.delay *= time;
+                r.hold *= time;
+                r.rest *= time;
+                r.decay_s *= time;
+            }
             env_update(envs[e], dt, &r);
         }
         voice_cvs(v, cutoff, pitch_voices >> v & 1);
@@ -3200,6 +3310,8 @@ static void voice_slow(int v, float dt)
             float amount = clamp01((float)osc_random / 99.0f + mod[DEST_OSC_RANDOM]);
             x->osc_random_pitch[0] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
             x->osc_random_pitch[1] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
+            x->filter_random = amount > 0 ? wander_signed(&variation_random_state) * amount * 0.04f : 0;
+            x->env_random = amount > 0 ? wander_signed(&variation_random_state) * amount * 0.01f : 0;
             x->osc_random_pending = 0;
         }
         if (dt > 0 && glide_mode == GLIDE_FIXED_TIME) {
@@ -3256,10 +3368,13 @@ static void voice_slow(int v, float dt)
         x->pitch_a = q->coarse_a + mod[DEST_PITCH_A] * MOD_PITCH_SEMITONES;
         x->pitch_b = q->coarse_b + q->fine_b + mod[DEST_PITCH_B] * MOD_PITCH_SEMITONES;
         float variation = clamp01((float)osc_variation / 99.0f + mod[DEST_OSC_VARIATION]) / 1000.0f;
+        x->env_variation = osc_variation_tenths_cent[v][0] * variation * 0.25f + x->env_random;
         x->pitch_a += osc_variation_tenths_cent[v][0] * variation + x->osc_random_pitch[0];
         x->pitch_b += osc_variation_tenths_cent[v][1] * variation + x->osc_random_pitch[1];
         x->cutoff_rest = q->cutoff + keytrack_amount * (x->pitch - 60.0f) + mod[DEST_CUTOFF] * MOD_CUTOFF_SEMITONES
                        + x->drift[1] * drift * DRIFT_CUTOFF_SEMITONES;
+        if (variation_flags & 1)
+            x->cutoff_rest += osc_variation_tenths_cent[v][0] * variation + x->filter_random;
         x->cutoff_env = (q->env_amount + mod[DEST_FIL_ENV_AMT]) * FILTER_ENV_SEMITONES;
         x->vca_slow = mod[DEST_VCA];
         voice_cvs(v, 1, 1);

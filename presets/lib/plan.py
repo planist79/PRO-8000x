@@ -133,9 +133,14 @@ def setting_line(key, value):
         check(len(w) == 3 and w[1] in LAYERS and w[2] in ENVS and v in ["analog", "linear", "swell"], "env-curve: %s %s" % (key, v))
     elif name == "env-scale":
         check(len(w) == 1 and v in ["standard", "gentle", "gentlest"], "env-scale: standard, gentle or gentlest, not " + v)
-    elif name == "osc-variation":
-        check(len(w) == 1, "osc-variation: " + key)
-        in_range(value, 0, 99, "osc-variation")
+    elif name in ("osc-variation", "osc-random"):
+        check(len(w) == 1, name + ": " + key)
+        in_range(value, 0, 99, name)
+    elif name == "note-center":
+        check(len(w) == 2 and w[1] in LAYERS, "note-center: " + key)
+        in_range(value, 0, 127, name)
+    elif name in ("filter-variation", "env-variation"):
+        check(len(w) == 1 and v in ("off", "on"), name + ": " + v)
     elif name in ("env-delay", "env-hold"):
         check(len(w) == 3 and w[1] in LAYERS and w[2] in ENVS, name + ": " + key)
         in_range(value, 0, 99, name)

@@ -2776,7 +2776,146 @@ class SettingsMenu(PanelTest):
         self.s.turn(1)
         self.assertEqual(self.s.settings()["osc-random"], 1)
         self.s.press("9")
+        self.assertShows("PrIo")
+        self.s.turn(1)
+        self.assertEqual(self.s.settings()["voice 1"] >> 2, 1)
+        self.s.press("9")
+        self.assertShows("UnIS")
+        self.s.turn(-1)
+        self.assertEqual(self.s.settings()["unison-voices"], 7)
+        self.s.press("9")
+        self.assertShows("FL2O")
+        self.s.press("9")
+        self.assertShows("EN2O")
+        self.s.press("9")
         self.assertShows("UOIC")
+
+    def test_scale_and_root_on_key_4(self):
+        self.open("4")
+        self.s.press("4", "4")
+        self.assertShows("SCAL")
+        self.s.turn(1)
+        self.assertEqual(self.s.settings()["scale"], 1)
+        self.s.note(60)
+        self.assertTrue(self.s.gated(), "the scale page still plays notes")
+        self.s.note_off(60)
+        self.s.press("4")
+        self.assertShows("root")
+        self.s.note(63)
+        self.assertShows("   3")
+        self.assertEqual(self.s.settings()["root"], 3)
+        self.assertEqual(self.s.settings()["split"], 60)
+        self.s.press("4", "4", "4")
+        self.assertShows("SPLt")
+
+    def test_morph_target_and_source_on_key_4(self):
+        self.s.request(0x5D, 0, 0)
+        self.open("4")
+        self.s.press("4", "4", "4", "4")
+        self.assertShows("norP")
+        self.s.turn(1)
+        self.assertShows("P  1")
+        self.assertEqual(self.s.settings()["morph"], 1)
+        self.s.press("4")
+        self.assertShows("n.Sr")
+        self.s.turn(1)
+        self.assertShows("LFO1")
+        self.assertIn((pro800.SOURCE_NAMES.index("lfo"), pro800.DEST_NAMES.index("morph"), 99), self.s.routes())
+        self.s.turn(1)
+        self.assertShows("FEnV")
+        self.assertIn((pro800.SOURCE_NAMES.index("filter-env"), pro800.DEST_NAMES.index("morph"), 99), self.s.routes())
+        self.assertNotIn((pro800.SOURCE_NAMES.index("lfo"), pro800.DEST_NAMES.index("morph"), 99), self.s.routes())
+
+    def test_morph_source_reports_a_full_route_table(self):
+        fixed = pro800.SOURCE_NAMES.index("fixed")
+        for dest in range(14):
+            self.s.request(0x56, 0, fixed, dest, 1, 21)
+        original = self.s.routes()
+        self.assertEqual(len(original), 16)
+        self.open("4")
+        self.s.press("4", "4", "4", "4", "4")
+        self.s.turn(1)
+        self.assertShows("FULL")
+        self.assertEqual(self.s.routes(), original)
+
+    def test_priority_and_unison_panel_settings_preserve_voice_mode(self):
+        self.s.setting("voice 1", 1)  # mono
+        self.open("9")
+        for _ in range(4):
+            self.s.press("9")
+        self.s.turn(2)
+        self.assertShows("HIgh")
+        self.assertEqual(self.s.settings()["voice 1"], 1 | 2 << 2)
+        self.s.press("9")
+        self.s.turn(-6)
+        self.assertShows("   2")
+        self.s.press("SETTINGS")
+        self.s.switch("UNISON")
+        self.s.note(60)
+        self.assertEqual(len(self.s.gated()), 2)
+
+    def test_copy_one_envelope_from_its_menu(self):
+        self.s.param(0, "amp-att", 13000)
+        self.s.param(1, "amp-att", 2000)
+        self.s.param(1, "fil-att", 4000)
+        self.s.setting("env-curve 1", 2)
+        self.s.setting("env-curve 2", 4)
+        self.open("6")
+        self.s.hold("SHIFT")
+        self.s.press("SEQ2")
+        self.assertShows("CoPY")
+        self.s.let_go("SHIFT")
+        self.assertAlmostEqual(self.s.params_raw(1)["amp-att"], 13000, delta=5)
+        self.assertAlmostEqual(self.s.params_raw(1)["fil-att"], 4000, delta=5)
+        self.assertEqual(self.s.settings()["env-curve 2"], 6)
+
+    def test_copy_one_lfo_from_its_menu(self):
+        self.s.param(0, "lfo-freq", 12000)
+        self.s.param(1, "lfo-freq", 3000)
+        self.s.param(1, "lfo2-rate", 5000)
+        self.s.setting("shape 1 1", 3)
+        self.s.setting("shape 2 1", 0)
+        self.s.request(0x56, 0, pro800.SOURCE_NAMES.index("lfo"), pro800.DEST_NAMES.index("pitch-a"), 1, 21)
+        self.open("1")
+        self.s.hold("SHIFT")
+        self.s.press("SEQ2")
+        self.assertShows("CoPY")
+        self.s.let_go("SHIFT")
+        self.assertAlmostEqual(self.s.params_raw(1)["lfo-freq"], 12000, delta=5)
+        self.assertAlmostEqual(self.s.params_raw(1)["lfo2-rate"], 5000, delta=5)
+        self.assertEqual(self.s.settings()["shape 2 1"], 3)
+        self.assertIn((pro800.SOURCE_NAMES.index("lfo"), pro800.DEST_NAMES.index("pitch-a"), 50), self.s.routes(1))
+
+    def test_copy_lfo_fails_without_room_and_changes_nothing(self):
+        source = pro800.SOURCE_NAMES.index("lfo")
+        self.s.request(0x56, 0, source, pro800.DEST_NAMES.index("pitch-a"), 1, 21)
+        self.s.param(0, "lfo-freq", 12000)
+        self.s.param(1, "lfo-freq", 3000)
+        for dest in range(2, 16):
+            self.s.request(0x56, 1, pro800.SOURCE_NAMES.index("fixed"), dest, 1, 21)
+        original = self.s.routes(1)
+        self.assertEqual(len(original), 16)
+        self.open("1")
+        self.s.hold("SHIFT")
+        self.s.press("SEQ2")
+        self.assertShows("FULL")
+        self.s.let_go("SHIFT")
+        self.assertEqual(self.s.routes(1), original)
+        self.assertAlmostEqual(self.s.params_raw(1)["lfo-freq"], 3000, delta=5)
+
+    def test_copy_lfo_does_not_duplicate_a_both_route(self):
+        self.s.no_routes()
+        source = pro800.SOURCE_NAMES.index("lfo")
+        dest = pro800.DEST_NAMES.index("pitch-a")
+        self.s.request(0x56, 0, source, dest, 1, 21)
+        self.s.setting("route-both 1 (0-7)", 1)
+        self.open("1")
+        self.s.hold("SHIFT")
+        self.s.press("SEQ2")
+        self.assertShows("CoPY")
+        self.s.let_go("SHIFT")
+        self.assertEqual(self.s.routes(1), [])
+        self.assertEqual(self.s.settings()["route-both 1 (0-7)"] & 1, 1)
 
     def test_value_steps_a_page_and_it_sticks(self):
         self.open("1")
@@ -3589,6 +3728,19 @@ class ChordMemory(PanelTest):
         self.assertEqual(heard, [heard[0]] * 6, "steady")
         self.assertEqual(heard[0], [84, 91, 100], "key 96 at -99: x -1.8, step -2 (G and C below)")
         self.s.note_off(96)
+
+    def test_note_center_applies_to_chord_voicing(self):
+        self.capture(60, 64, 67)
+        self.s.press("SETTINGS", "4", "4")
+        self.s.note(96)
+        self.s.press("SETTINGS")
+        self.route("note", "chord-voicing", -99)
+        self.s.note(96)
+        heard = []
+        for _ in range(4):
+            self.s.ms(20)
+            heard.append(self.notes())
+        self.assertEqual(heard, [[96, 100, 103]] * 4)
 
     def test_a_restarted_lfo_voices_the_chord_from_its_start(self):
         self.s.param(0, "lfo-freq", 5440)  # 0.5 Hz (0.05 x 2^(10 x 0.332))
@@ -5310,6 +5462,62 @@ class Browse(PanelTest):
         self.assertTrue(self.s.led("PRESET"))
         self.assertEqual(self.s.routes(), self.original_routes)
 
+    def test_edit_both_and_via_are_staged_and_saved_together(self):
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.hold("SHIFT")
+        self.s.press("1")
+        self.assertShows("b.On")
+        self.s.press("2")
+        self.assertShows("1.00")
+        self.s.let_go("SHIFT")
+        self.s.turn(1)
+        self.assertShows("1.01")
+        self.assertEqual(self.s.settings()["route-both 1 (0-7)"], 0)
+        self.s.press("ASSIGN")
+        self.assertEqual(self.s.settings()["route-both 1 (0-7)"] & 1, 1)
+        reply = self.s.request(0x63, 0)
+        start = reply.index(pro800.SYSEX_HEADER + bytes([0x63, 0])) + pro800.HEADER_SIZE + 2
+        self.assertEqual(reply[start] << 7 | reply[start + 1], 101)
+
+    def test_via_source_can_be_selected_or_cancelled(self):
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.hold("SHIFT")
+        self.s.press("2", "2")
+        self.assertShows("LFO1")
+        self.s.let_go("SHIFT")
+        self.s.turn(1)
+        self.assertShows("L1.U")
+        self.s.press("PRESET")
+        reply = self.s.request(0x63, 0)
+        start = reply.index(pro800.SYSEX_HEADER + bytes([0x63, 0])) + pro800.HEADER_SIZE + 2
+        self.assertEqual(reply[start] << 7 | reply[start + 1], 0)
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.hold("SHIFT")
+        self.s.press("2", "2")
+        self.s.let_go("SHIFT")
+        self.s.turn(1)
+        self.s.press("ASSIGN")
+        reply = self.s.request(0x63, 0)
+        start = reply.index(pro800.SYSEX_HEADER + bytes([0x63, 0])) + pro800.HEADER_SIZE + 2
+        self.assertEqual(reply[start] << 7 | reply[start + 1], 1000 + pro800.SOURCE_NAMES.index("lfo-uni"))
+
+    def test_invalid_macro_via_does_not_change_the_route(self):
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.hold("SHIFT")
+        self.s.press("2", "2")
+        self.s.let_go("SHIFT")
+        self.s.turn(27, every=10)
+        self.assertShows("nAC1")
+        self.s.pot("PMOD_OSC_B", 0.875)
+        self.assertShows("nAC1")
+        self.s.press("ASSIGN")
+        self.assertShows("no")
+        self.assertEqual(self.s.routes(), self.original_routes)
+
     def test_route_edit_display_stays_on_the_last_selected_field(self):
         self.s.hold("ASSIGN")
         self.s.ms(650)
@@ -6352,6 +6560,102 @@ class OscillatorVariation(PanelTest):
         self.assertIn(bytes((0x7F, 0x56)), reply)
 
 
+class LinkedVariation(PanelTest):
+    def setUp(self):
+        super().setUp()
+        self.s.no_routes()
+        self.s.setting("drift", 0)
+
+    def toggle(self, page, enabled):
+        self.s.press("SETTINGS", "9")
+        for _ in range(page):
+            self.s.press("9")
+        self.s.ms(700)
+        self.assertShows("OFF" if enabled else "On")
+        self.s.turn(1)
+        self.s.press("SETTINGS")
+
+    def test_filter_fixed_profile_and_patch_persistence(self):
+        self.s.setting("osc-variation", 99)
+        for n in range(60, 68):
+            self.s.note(n)
+        self.s.ms(30)
+        before = self.s.cvs()
+        self.toggle(6, True)
+        self.s.ms(20)
+        after = self.s.cvs()
+        offsets = [(after[CV_FIL1 + v] - before[CV_FIL1 + v]) / CV_PER_SEMITONE * 100 for v in range(8)]
+        for actual, expected in zip(offsets, (-16, 9, 20, -4, 12, -20, 4, -5)):
+            self.assertAlmostEqual(actual, expected, delta=0.5)
+        self.s.request(0x5D, 0, 127)
+        self.toggle(6, False)
+        self.s.request(0x5C, 0, 127)
+        self.s.press("SETTINGS", "9")
+        for _ in range(6):
+            self.s.press("9")
+        self.s.ms(700)
+        self.assertShows("On")
+
+    def test_filter_random_is_bounded_and_held(self):
+        self.s.setting("osc-random", 99)
+        for n in range(60, 68):
+            self.s.midi(0x90, n, 100)
+        self.s.ms(30)
+        before = self.s.cvs()
+        self.toggle(6, True)
+        self.s.ms(20)
+        varied = self.s.cvs()
+        offsets = [(varied[CV_FIL1 + v] - before[CV_FIL1 + v]) / CV_PER_SEMITONE * 100 for v in range(8)]
+        self.assertTrue(any(abs(x) > 0.5 for x in offsets))
+        self.assertTrue(all(abs(x) <= 4.5 for x in offsets), offsets)
+        self.s.setting("osc-random", 0)
+        self.s.ms(30)
+        self.assertEqual(self.s.cvs()[CV_FIL1:CV_FIL1 + 8], varied[CV_FIL1:CV_FIL1 + 8])
+
+    def test_envelope_seconds_vary_but_tempo_timing_does_not(self):
+        self.s.setting("env-curve 1", 1)  # linear amp
+        self.s.param(0, "amp-att", 12000)
+        self.s.setting("osc-variation", 99)
+        self.toggle(7, True)
+        for n in range(60, 68):
+            self.s.midi(0x90, n, 100)
+        self.s.ms(300)
+        cvs = self.s.cvs()
+        levels = [(cvs[CV_AMP1 + v] / 65535 - 0.07) / 0.93 for v in range(8)]
+        self.assertAlmostEqual(levels[2] / levels[5], 0.95 / 1.05, delta=0.02)
+        for n in range(60, 68):
+            self.s.note_off(n)
+        self.s.ms(5000)
+        self.s.setting("env-tempo 1", 1)
+        for n in range(60, 68):
+            self.s.midi(0x90, n, 100)
+        self.s.ms(100)
+        cvs = self.s.cvs()
+        self.assertLess(max(cvs[CV_AMP1:CV_AMP1 + 8]) - min(cvs[CV_AMP1:CV_AMP1 + 8]), 10)
+
+    def test_filter_and_extra_envelopes_vary_per_voice(self):
+        self.s.setting("env-curve 1", 0x55)
+        self.s.setting("osc-variation", 99)
+        self.toggle(7, True)
+        for source, param in (("filter-env", "fil-att"), ("env3", "env3-att"), ("env4", "env4-att")):
+            with self.subTest(source=source):
+                self.s.param(0, param, 12000)
+                src, dst = pro800.SOURCE_NAMES.index(source), pro800.DEST_NAMES.index("pitch-a")
+                self.s.request(0x56, 0, src, dst, 1, 70)  # depth 99
+                for n in range(60, 68):
+                    self.s.midi(0x90, n, 100)
+                self.s.ms(300)
+                with_route = self.s.cvs()
+                self.s.request(0x56, 0, src, dst, 0, 99)
+                without_route = self.s.cvs()
+                levels = [with_route[CV_OSC_A1 + v] - without_route[CV_OSC_A1 + v] for v in range(8)]
+                self.assertGreater(levels[5], 0)
+                self.assertAlmostEqual(levels[2] / levels[5], 0.95 / 1.05, delta=0.03)
+                for n in range(60, 68):
+                    self.s.midi(0x80, n, 0)
+                self.s.ms(5000)
+
+
 class EnvelopeTimes(PanelTest):
     """The table under Envelopes in MANUAL.md."""
 
@@ -6802,6 +7106,92 @@ class Via(PanelTest):
     def pitch(self):
         gated = self.s.gated()  # a new note takes the oldest silent voice
         return self.s.cvs()[gated[0] if gated else 0] / CV_PER_SEMITONE
+
+    def test_note_center_changes_note_as_source_and_via(self):
+        self.s.note(60)
+        self.s.ms(20)
+        base = self.pitch()
+        self.assertTrue(self.route("note", "pitch-a"))
+        self.s.ms(20)
+        self.assertAlmostEqual(self.pitch(), base, delta=0.1)
+        self.s.press("SETTINGS", "4", "4")
+        self.assertShows("n.Ct")
+        self.s.note(72)
+        self.assertShows("  72")
+        self.s.press("SETTINGS")
+        self.s.ms(20)
+        direct = self.pitch()
+        self.assertAlmostEqual(direct - base, -4.8, delta=0.15)
+        self.route("note", "pitch-a", 0)
+        self.assertTrue(self.route("fixed", "pitch-a"))
+        self.assertTrue(self.via("fixed", "pitch-a", "note"))
+        self.s.ms(20)
+        self.assertAlmostEqual(self.pitch(), direct, delta=0.15)
+
+    def test_value_changes_note_center(self):
+        self.s.press("SETTINGS", "4", "4")
+        self.s.ms(700)
+        self.assertShows("  60")
+        self.s.turn(-1)
+        self.assertShows("  59")
+        self.s.press("SETTINGS")
+        self.s.note(60)
+        self.s.ms(20)
+        base = self.pitch()
+        self.assertTrue(self.route("note", "pitch-a"))
+        self.s.ms(20)
+        self.assertAlmostEqual(self.pitch() - base, 24 / 60, delta=0.15)
+
+    def test_note_center_is_per_layer_and_survives_patch_save(self):
+        self.s.press("SETTINGS", "4", "4")
+        self.s.note(0)
+        self.assertShows("   0")
+        self.s.press("SETTINGS", "SEQ2", "SETTINGS", "4", "4")
+        self.s.note(127)
+        self.assertShows(" 127")
+        self.s.press("SETTINGS")
+        self.s.request(0x5D, 0, 127)
+        self.s.press("SETTINGS", "4", "4")
+        self.s.note(60)
+        self.s.press("SETTINGS", "SEQ1", "SETTINGS", "4", "4")
+        self.s.note(60)
+        self.s.press("SETTINGS")
+        self.s.request(0x5C, 0, 127)
+        self.s.press("SEQ2")
+        self.s.press("SETTINGS", "4", "4")
+        self.s.ms(700)
+        self.assertShows(" 127")
+        self.s.press("SETTINGS", "SEQ1", "SETTINGS", "4", "4")
+        self.s.ms(700)
+        self.assertShows("   0")
+
+    def test_both_route_uses_its_owning_layers_note_center(self):
+        self.s.setting("layers", 2)
+        self.s.press("SETTINGS", "4", "4")
+        self.s.note(72)
+        self.s.press("SETTINGS")
+        self.s.note(60)
+        self.s.ms(20)
+        voices = self.s.gated()
+        self.assertEqual(len(voices), 2)
+        before = self.s.cvs()
+        self.assertTrue(self.route("note", "pitch-a"))
+        self.s.setting("route-both 1 (0-7)", 1)
+        self.s.ms(20)
+        after = self.s.cvs()
+        for v in voices:
+            self.assertAlmostEqual((after[v] - before[v]) / CV_PER_SEMITONE, -4.8, delta=0.15)
+
+    def test_copy_layer_copies_its_note_center(self):
+        self.s.press("SETTINGS", "4", "4")
+        self.s.note(84)
+        self.s.press("SETTINGS")
+        self.s.hold("SHIFT")
+        self.s.press("SEQ2")
+        self.s.let_go("SHIFT")
+        self.s.press("SEQ2", "SETTINGS", "4", "4")
+        self.s.ms(700)
+        self.assertShows("  84")
 
     def fixed_pitch_swing(self, via):
         """How many semitones Fixed -> Pitch A at 99 adds to a held note, with this Via."""
@@ -8020,7 +8410,9 @@ def js_block(text, start):
         if re.match(r"(async )?function", start):
             if s == "}" or (len(out) == 1 and s.endswith("}")):
                 break
-        elif s.endswith(";"):
+        elif start == "const knobTime" and s == "};":
+            break
+        elif start != "const knobTime" and s.endswith(";"):
             break
     return "\n".join(out)
 
@@ -11129,6 +11521,21 @@ class WebSmallThings(unittest.TestCase):
         self.assertEqual(out["setting"], [0x7D, 107, 0, 57])
         self.assertEqual(out["warnings"], ["\"osc-variation\": this firmware hasn't got it"])
 
+    def test_note_centers_and_variation_in_the_preset_format(self):
+        out = run_node(source("tools", "web", "sound-plan.js") + NODE_DRIVER % """
+        const preset = { settings: { "note-center 1": 0, "note-center 2": 127,
+          "filter-variation": "on", "env-variation": "off" } };
+        const plan = planSound(preset, () => true), old = planSound(preset, () => false);
+        const bad = [];
+        for (const settings of [{ "note-center 1": 128 }, { "env-variation": "yes" }]) {
+          try { planSound({ settings }, () => true); bad.push(false); } catch (e) { bad.push(true); }
+        }
+        report({ sets: plan.messages.filter(m => m[0] === 0x7D && m[1] >= 109), warnings: old.warnings, bad });
+        """)
+        self.assertEqual(out["sets"], [[0x7D, 109, 0, 0], [0x7D, 110, 0, 127], [0x7D, 111, 0, 1], [0x7D, 112, 0, 0]])
+        self.assertEqual(len(out["warnings"]), 4)
+        self.assertEqual(out["bad"], [True, True])
+
     def test_an_import_reads_the_map_first(self):
         """The page's Import diffs against the map as the synth has it now, not one it read earlier."""
         page = source("tools", "web", "index.html")
@@ -13923,6 +14330,14 @@ class PresetBundle(unittest.TestCase):
         for value in (-1, 100):
             with self.subTest(value=value), self.assertRaises(plan.Bad):
                 plan.setting_line("osc-variation", value)
+
+    def test_preset_plan_validates_centers_and_variation(self):
+        plan = load_plan_py()
+        self.assertEqual(plan.setting_line("note-center 2", 127), "set note-center 2 127")
+        self.assertEqual(plan.setting_line("filter-variation", "on"), "set filter-variation on")
+        for key, value in (("note-center 3", 60), ("note-center 1", 128), ("env-variation", "yes")):
+            with self.subTest(key=key, value=value), self.assertRaises(plan.Bad):
+                plan.setting_line(key, value)
 
     def test_a_bad_one_fails(self):
         for bad, says in (({"slot": 0, "name": "x"}, "slot"), ({"slot": 129, "name": "x"}, "slot"), ({"slot": "1", "name": "x"}, "slot"), ({"slot": True, "name": "x"}, "slot"),

@@ -56,7 +56,7 @@ The stock sequencer and arpeggiator are gone; their buttons do other jobs now.
 | VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a waveform switch it cycles the eight combinations listed above; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
 | Seq 1 / Seq 2 | Choose the layer the knobs edit (LED); hold one while turning FREQ A or B to change that oscillator's tuning mode. |
 | Arp Up-Dn | Choose LFO 1 or LFO 2 for the LFO knobs, the shape button and the LFO routing buttons (LED lit = LFO 2). |
-| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). The knob travels span all choices; the three knobs do not change their usual sound parameters while editing. Changes are previewed until a short press accepts and returns to the list; PRESET cancels, and hold exits. |
+| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). Shift + 1 toggles Both; Shift + 2 cycles Via number, Via source and depth, with VALUE changing the selected Via. Changes are staged until a short press accepts; PRESET cancels, and hold exits. |
 | Preset | Preset mode (a patch loaded) ↔ manual mode (the panel is live). |
 | Rec | Save (blinks, choose the slot, Rec again). Hold Rec and press Seq 1: record sequence steps from MIDI (`rSEq`, see Sequencer). |
 | Perf | Hold it (0.6 s) to load the init sound: one sawtooth, filter open, velocity on the volume and the cutoff, or your own init patch (see Settings menu → System menu). A tap only shows `HoLd`. |
@@ -452,16 +452,25 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   At 99 each offset is within ±4 cents; the range scales linearly (`4 × OrAn / 99` cents). Zero adds no offset and
   preserves the sound. Mod destinations `OvAr` and `OrAn` change their respective 0-99 amounts; `OvAr` acts continuously,
   while `OrAn` uses the modulated amount when the note starts.
+- **Linked filter and envelope variation** (`FL2O` / `EN2O`, Settings key 9 cycle; patch-wide, off by default):
+  each independently follows `OvAr` and `OrAn`. `FL2O` applies oscillator A's fixed voice profile to filter cutoff,
+  at most ±20 cents, plus an independent note-held random offset up to ±4 cents. `EN2O` varies the time of every
+  envelope's seconds-based stages, including delay and hold: oscillator A's profile scaled to ±5%, plus an independent
+  note-held random offset up to ±1%. Sustain levels and tempo-synced timings are unchanged. `OvAr` changes the fixed
+  component continuously; `OrAn` is sampled at note-on. Enable them on the panel, in the editor, or with
+  `pro800 set filter-variation|env-variation on|off`. They are saved in the patch and JSON sound.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
-- **Scale** (web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO
+- **Scale** (Settings key 4 cycle or web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO
   2 → pitch, routes to Pitch A + B), snaps to the scale. An S&H or drift LFO on pitch plays melodies; a sequence's
   transpositions stay in key. Keys off the scale snap too. Major, minor, Dorian, Phrygian, Lydian, Mixolydian,
   harmonic minor, pentatonic major / minor, blues, whole tone, chromatic.
-- **Morph** (web page): pick another patch as the morph target and a source to morph by (a route to the Morph
+- **Morph** (Settings key 4 cycle or web page): pick another patch as the morph target and a source to morph by (a route to the Morph
   destination). The source fades every knob from this patch's value to the target's: wheel up for a different
   sound, an LFO for a slow evolution, a sequencer lane for a different sound on every step, velocity for harder
-  sounds on harder notes. Buttons, routes and settings stay this patch's.
+  sounds on harder notes. Buttons, routes and settings stay this patch's. On the panel, `norP` selects none or
+  P1-P128; an empty or unreadable target produces no morph. `n.Sr` selects a source for the edit layer. Changing
+  it replaces that layer's Morph routes with a single route at depth 99; `FULL` means no route slot was available.
 
 ## Patches
 
@@ -926,9 +935,21 @@ number, `nod1` to `nod9`, then `no10` to `no16` (n stands in for m on the displa
 2 seconds each. A short press opens the route shown for editing;
 PMOD FIL ENV selects its source, PMOD OSC B its destination, and NOISE its depth. The changes preview in the display;
 a short press accepts them and returns to the list, while PRESET cancels the edits and returns to the preset view.
+While editing, **Shift + 1** toggles the staged Both mark (`b.On` / `b.OF`). **Shift + 2** cycles Via number,
+Via source and depth. VALUE sets a number from 0.01 to 8.00, or scrolls sources; returning to depth leaves the selected
+Via in place. Switching between number and source starts that kind at 1.00 or LFO 1. Fixed is not a Via source;
+macro Via into a macro is refused (`no`), and the route remains unchanged until corrected or cancelled.
 Zero-depth routes remain available while browsing or editing; their five-second removal timer resumes when MOD ASSIGN closes.
 Holding Arp Assign leaves MOD ASSIGN. If the layer has no routes (the init sound has two, so there a hold browses them),
 the hold starts MOD ASSIGN (`SrC`) as a press does.
+
+**Copy one LFO or envelope:** open Settings key 1 or 2 for the selected LFO, or key 6 for the selected envelope;
+then hold Shift and press Seq 1 or Seq 2 to copy the edit layer's stored group to that layer. The envelope's four
+values and mode settings copy without other envelopes. The LFO's rate, amount, shape, step pattern, routing (LFO 2)
+and ordinary and unipolar LFO-source routes copy; its global sync, trigger, delay and fade do not. Routes already
+marked Both on the source layer are not duplicated. The target's corresponding LFO-source routes are replaced;
+unrelated routes are kept. `FULL` means they would not fit, and nothing was copied. Layer links are unchanged:
+linked groups can continue sounding from layer 1 even when layer 2's stored values have changed.
 
 Touching a destination shows its current depth. Seq 1 / Seq 2 and Arp Up-Dn still work while assigning.
 
@@ -952,7 +973,7 @@ so for a fast LFO straight into the cutoff route the LFO directly.
 | 7 | Env 3 | `EnV3` |
 | 8 | Env 4 | `EnV4` |
 | 9 | Random, new for every note | `rAnd` |
-| 0 | Note number (centred on middle C) | `notE` |
+| 0 | Note number (centred on the edit layer's note center, middle C by default) | `notE` |
 | VALUE / web | Sequence lanes A-D | `SEqA`… |
 | VALUE / web | LFO 1 / LFO 2 as 0-to-1 (bottom to top, for things that should only open) | `L1.U` `L2.U` |
 | VALUE / web | Gate: 1 while the key is down, 0 in the release | `GAtE` |
@@ -966,6 +987,13 @@ so for a fast LFO straight into the cutoff route the LFO directly.
 | VALUE / web | Arp note position, 0 lowest to 1 highest of the arp's notes (see Sequencer) | `ArP` |
 | 4 again / VALUE / web | Release velocity, 0 to 1: how fast the key came up (0.10.0) | `rVEL` |
 | VALUE / web | Drift, −1 to 1: a slow random wander, each voice its own (0.10.5) | `drFt` |
+
+**PRO-8000x Note Number center:** Settings → 4 → 4 shows `n.Ct`. Set the edit layer's center with VALUE or
+play the note; the range is MIDI 0-127. The source is zero at the center and changes by 1/60 per semitone,
+both as a route source and as Via. A Both route uses its owning layer's center on both layers. The chord-voicing
+destination still uses the original key, rather than the chord's voiced pitch. The center is saved with the patch;
+older patches default to MIDI 60 (middle C). Layer copy and JSON sound export include it; the tool command is
+`pro800 set note-center <layer 1|2> <0-127>`.
 
 **Release velocity** (`rVEL`) is how fast a key was let go, from keyboards that send it. A route from it does
 nothing while the key is down (so `rVEL` → VCA at 99 doesn't silence a held note; as a Via it's ×1 meanwhile) and
@@ -1150,12 +1178,12 @@ time on a page with more than 20 values), and Settings closes it.
 | 1 | `SYnC` / `SYn2`: selected LFO's sync | `FrEE`, `CLoC` |
 | 2 | `trIG` / `trI2`: selected LFO's retrigger (2 again: a one shot's cycles, `Cn.1` / `Cn.2`) | `FrEE`, `1St`, `EACH`, `PoLY`, `1Sht`, `1S.Po`; cycles `1` … `99` |
 | 3 | `LAYr`: layer mode (Arp Up-Dn: `Lr.Uo`, the voices per layer) | `OFF`, `SPLt`, `StAC`, `CHAn`, `8CH`, `nPE`; `AUto`, `1-7` … `7-1` |
-| 4 | `SPLt`: split note | 0-127, or play a note |
+| 4 | `SPLt`, `n.Ct`, `SCAL`, `root`, `norP` morph target, `n.Sr` morph source | Split and center: 0-127 or play a note; root: 0-11 (C-B) or play a note; morph: none or P1-P128, and none or a source |
 | 5 | `trAC`: keyboard tracking (also the switch) | `OFF`, `HALF`, `FULL` |
 | 6 | `En.A` / `En.F` / `En.3` / `En.4`: envelope mode (6 again: next one; Arp Up-Dn: its trigger `tr.A`, timing `tI.A`, curve `CU.A`, cycles `Cn.A`; ATT / DEC: delay / hold) | `AdSr`, `dAHd`, `CYCL`, `8bAr` … `1-32`; trigger `dn`, `UP`; timing `SEC`, `SYnC`; curve `AnLG`, `LIn`, `SUEL`; cycles `LOOP`, `1` … `99` |
 | 7 | `bEnd`: pitch bend range | 1-12 semitones (default 2) |
 | 8 | `dEtU`: unison detune, cents between the outermost voices | 0-100 (default 14) |
-| 9 | `UOIC`: voice mode; then `StAL`: voice stealing; then `OvAr` and `OrAn` | `POLY`, `nono`, `LEG`, `rObI`; `Stnd`, `F1rs`, `LASt`, `HIgh`, `LoSt`, `SoFt`, `LoUd`; `OvAr` / `OrAn`: 0-99 |
+| 9 | `UOIC`: voice mode; then `StAL`, `OvAr`, `OrAn`, `PrIo`, `UnIS`, `FL2O`, `EN2O` | Voice mode `POLY`, `nono`, `LEG`, `rObI`; stealing `Stnd`, `F1rs`, `LASt`, `HIgh`, `LoSt`, `SoFt`, `LoUd`; variation 0-99; priority `LASt`, `Lo`, `HIgh`; unison voices 2-8; filter and envelope variation `OFF` / `On` |
 | 0 | `drFt`: drift (Arp Up-Dn: `GLId`, glide mode) | 0-99; `rAtE`, `tInE` |
 
 Settings live in the patch, so save the patch to keep them.

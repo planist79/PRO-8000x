@@ -339,14 +339,14 @@ class SwiftParity(unittest.TestCase):
         self.assertEqual(names, pro800.SETTING_NAMES)
 
     def test_setting_names(self):
-        self.assertEqual(len(pro800.SETTING_NAMES), 113)
+        self.assertEqual(len(pro800.SETTING_NAMES), 117)
         self.assertEqual(pro800.SETTING_NAMES.index("midi-channel"), 77)
         self.assertEqual(pro800.SETTING_NAMES.index("env-count 2 env4"), 74)
         self.assertEqual(pro800.SETTING_NAMES.index("lfo-restart"), 86)
         self.assertEqual(pro800.SETTING_NAMES[91:], ["unison-voices", "arp-range", "arp-extend", "arp-chaos", "init-patch",
                                                      "midi-socket", "notes-out", "out-channel", "clock-out", "knob-cc", "cc-out-a",
                                                      "cc-out-b", "pc-out", "display-hold", "beat-led", "env-scale", "osc-variation",
-                                                     "osc-random",
+                                                     "osc-random", "note-center 1", "note-center 2", "filter-variation", "env-variation",
                                                      "env-select", "preset-mode", "patch", "morph"])
 
     def test_envelope_time_scale_setting(self):
@@ -370,6 +370,17 @@ class SwiftParity(unittest.TestCase):
         _, code = run(synth, "set", "osc-variation", "100")
         self.assertNotEqual(code, 0)
         self.assertEqual(synth.sent, [])
+
+    def test_note_centers_and_linked_variation_settings(self):
+        for args, expected in ((("note-center", "1", "0"), (109, 0)),
+                               (("note-center", "2", "127"), (110, 127)),
+                               (("filter-variation", "on"), (111, 1)),
+                               (("env-variation", "off"), (112, 0))):
+            with self.subTest(args=args):
+                synth = FakeSynth()
+                synth.settings = [0] * len(pro800.SETTING_NAMES)
+                run(synth, "set", *args)
+                self.assertEqual(synth.sent, [request_bytes(0x7D, expected[0], 0, expected[1])])
 
     def test_lfo_note_times_read_the_same(self):
         """Swift can't run here: the same formula, version and condition as pro800.py's, read off the source."""

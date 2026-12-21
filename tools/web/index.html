@@ -579,7 +579,7 @@
         <li>the source: a number key, a touch of an LFO or ADSR knob, or scroll with <kbd>VALUE</kbd> and press <kbd>Arp Assign</kbd></li>
         <li>the destination: touch its knob (ADSR knobs = envelope stages) or an LFO routing button, or scroll (names only) and press <kbd>Arp Assign</kbd></li>
         <li><kbd>VALUE</kbd>: depth −99…99 (5 s at 0 removes it, sooner back keeps it; <code class="lcd">FULL</code> = 16 in use, none at 0)</li>
-        <li><kbd>Arp Assign</kbd> to finish (back to the patch number); hold it to browse the routes: <kbd>VALUE</kbd> steps through <code class="lcd">nod1</code> <code class="lcd">nod2</code> …, at rest the route number shows for 1 s and its source, destination and depth for 2 s each; press to edit, hold to leave. With no routes, a hold starts at <code class="lcd">SrC</code> too (the init sound has two: a hold browses them).</li>
+        <li><kbd>Arp Assign</kbd> to finish; hold to browse routes, <kbd>VALUE</kbd> to select and press to edit. While editing, <kbd>Shift</kbd> + <kbd>1</kbd> toggles Both; <kbd>Shift</kbd> + <kbd>2</kbd> cycles Via number, source and depth; VALUE changes the Via. Press Arp Assign to accept, Preset to cancel, or hold to leave. With no routes, a hold starts at <code class="lcd">SrC</code>.</li>
       </ol>
       <div class="ct-pair">
         <table class="ct">
@@ -617,12 +617,13 @@
         <tr><td><kbd>1</kbd></td><td><code class="lcd">SYnC</code> LFO sync</td></tr>
         <tr><td><kbd>2</kbd></td><td><code class="lcd">trIG</code> LFO retrigger<span data-needs="lfoOneShot"> (<kbd>2</kbd> again: <code class="lcd">Cn.1</code> a one shot's cycles)</span></td></tr>
         <tr><td><kbd>3</kbd></td><td><code class="lcd">LAYr</code> layer mode (<kbd>Arp Up-Dn</kbd>: <code class="lcd">Lr.Uo</code> voices per layer)</td></tr>
-        <tr><td><kbd>4</kbd></td><td><code class="lcd">SPLt</code> split note</td></tr>
+        <tr><td><kbd>4</kbd></td><td><code class="lcd">SPLt</code> split note; press again for <code class="lcd">n.Ct</code> Note Number center, <code class="lcd">SCAL</code>, <code class="lcd">root</code>, <code class="lcd">norP</code> morph target and <code class="lcd">n.Sr</code> morph source. Play a note to set split, center or root. Changing morph source replaces the edit layer's Morph routes with one at depth 99.</td></tr>
         <tr><td><kbd>5</kbd></td><td><code class="lcd">trAC</code> keytracking</td></tr>
         <tr><td><kbd>6</kbd></td><td><code class="lcd">En.x</code> envelope mode (<kbd>Arp Up-Dn</kbd>: <code class="lcd">tr.x</code> trigger, <code class="lcd">tI.x</code> timing, <code class="lcd">CU.x</code> curve, <code class="lcd">Cn.x</code> cycles; ATT / DEC: delay / hold)</td></tr>
         <tr><td><kbd>7</kbd></td><td><code class="lcd">bEnd</code> bend range, 1-12 st</td></tr>
         <tr><td><kbd>8</kbd></td><td><code class="lcd">dEtU</code> unison detune, 0-100 ct</td></tr>
-        <tr><td><kbd>9</kbd></td><td><code class="lcd">UOIC</code> voice mode; press <kbd>9</kbd> again for <code class="lcd">StAL</code> voice stealing, then <code class="lcd">OvAr</code>, <code class="lcd">OrAn</code>, then back to <code class="lcd">UOIC</code></td></tr>
+        <tr><td><kbd>9</kbd></td><td><code class="lcd">UOIC</code> voice mode; press again for <code class="lcd">StAL</code> voice stealing, <code class="lcd">OvAr</code>, <code class="lcd">OrAn</code>, <code class="lcd">PrIo</code> note priority, <code class="lcd">UnIS</code> unison voices, <code class="lcd">FL2O</code> filter and <code class="lcd">EN2O</code> envelope variation</td></tr>
+        <tr><td>Copy a group</td><td>On Settings <kbd>1</kbd> or <kbd>2</kbd>, <kbd>Shift</kbd> + <kbd>Seq 1</kbd> / <kbd>Seq 2</kbd> copies the selected LFO from the edit layer to that layer. On Settings <kbd>6</kbd>, the same gesture copies the selected envelope. <code class="lcd">FULL</code> means the LFO routes do not fit; nothing was copied.</td></tr>
         <tr><td><kbd>0</kbd></td><td><code class="lcd">drFt</code> drift, 0-99</td></tr>
       </table>
       <p class="dim small"><kbd>Settings</kbd> opens and closes it; <kbd>VALUE</kbd> changes<span data-needs="initPatch"> (<kbd>Shift</kbd>: ten at a time on pages with more than 20 values)</span>. Settings live in the patch: save to keep them.</p>
@@ -1395,6 +1396,8 @@ const FEATURES = {
   displayHold: ["displayHold", "how long an edit stays on the display, and a quiet beat LED"],
   oscVariation: ["oscVariation", "patch oscillator variation"],
   oscRandom: ["oscRandom", "patch per-note random oscillator variation"],
+  noteCenter: ["noteCenter1", "per-layer Note Number center"],
+  linkedVariation: ["filterVariation", "filter and envelope variation"],
   driftSource: ["displayHold", "Drift as a mod source"], // 0.10.5, as the display hold
 };
 const feature = name => !settings || settings[FEATURES[name][0]] !== undefined;
@@ -3164,7 +3167,7 @@ function oscVariationKnob() {
 function oscRandomKnob() {
   const e = settingKnob("oscRandom", "Oscillator random",
     "independent random pitch offsets for each voice and oscillator, chosen at note-on and held for the note; 0 preserves the sound, 99 reaches ±4 cents",
-    u => u === 0 ? "off" : `±${(10 * u).toFixed(1)} ct`);
+    u => u === 0 ? "off" : `±${(4 * u).toFixed(1)} ct`);
   e.dataset.needs = "oscRandom";
   return e;
 }
@@ -3449,6 +3452,13 @@ function buildPanel() {
           "FREQ B scale: semitone steps, octave steps, continuous ±36 semitones (the panel shows tenths), or fixed C1-C8 pitch")),
       settingSelect("Split at", Array.from({ length: 128 }, (_, n) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`),
         () => settings && settings.split, v => setSetting(SET_ID.split, v)),
+      (() => {
+        const e = settingSelect("Note Number center", Array.from({ length: 128 }, (_, n) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1} (${n})`),
+          () => settings && settings[`noteCenter${paramsLayer + 1}`], v => setSetting(SET_ID[`noteCenter${paramsLayer + 1}`], v),
+          "the edit layer's Note Number zero point, also used for Via; saved with the patch");
+        e.dataset.needs = "noteCenter";
+        return e;
+      })(),
       settingSelect("Filter keytracking", ["Off", "Half", "Full"], () => settings && settings.keytrack, v => setSetting(SET_ID.keytrack, v),
         "how far the cutoff follows the key (on the synth: Settings 5)"),
       row(settingSelect("Voice", ["Poly", "Mono (retrigger)", "Legato"], () => settings && settings["voice" + (paramsLayer + 1)] & 3,
@@ -3470,6 +3480,14 @@ function buildPanel() {
         settingSelect("Root", NOTE_NAMES, () => settings && settings.root, v => setSetting(SET_ID.root, v))),
       morphControls(),
       row(mutateControls()),
+      (() => {
+        const e = row(settingSelect("Filter variation", ["Off", "On"], () => settings && settings.filterVariation,
+            v => setSetting(SET_ID.filterVariation, v), "link cutoff variation to OvAr and OrAn"),
+          settingSelect("Envelope variation", ["Off", "On"], () => settings && settings.envVariation,
+            v => setSetting(SET_ID.envVariation, v), "link seconds-based envelope times to OvAr and OrAn"));
+        e.dataset.needs = "linkedVariation";
+        return e;
+      })(),
       row(settingSelect("Bend", Array.from({ length: 12 }, (_, k) => `±${k + 1} st`),
           () => settings && settings.bend - 1, v => setSetting(SET_ID.bend, v + 1), "pitch bend range (per patch)"),
         unisonDetuneKnob(), unisonVoicesKnob(), oscVariationKnob(), oscRandomKnob()), chordControls()), "voice"),

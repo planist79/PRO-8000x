@@ -28,7 +28,7 @@
 //       up to 7 intervals, 0 ending them, and a flags byte; synth.h; 0.10.0), 471 glide mode (0 rate, 1 time), 472
 //       envelope time scale (0 standard, 1 gentle, 2 gentlest; 0.11.4), 473 oscillator variation (0-99; 0.11.5),
 //       474 random oscillator amount (0-99; 0.11.9), 475-476 voice-stealing modes[2] (0 standard)
-//       477-507 reserved
+//       477-478 Note Number centers[2] (MIDI note + 1; 0 = middle C), 479 variation flags, 480-507 reserved
 //   508 checksum (u32) over 0-507
 //   512 "P8S2", 516 length, lanes, division, bpm, flags (bits 5-6: chord lanes, 0.9.3), swing, smooth, arp, then from 524 each step's note,
 //       velocity, gate, extra (length × 4 bytes) and each lane's values (length bytes each); 764 checksum over
@@ -104,7 +104,9 @@
 #define OFF_OSC_VARIATION 473  // patch-wide oscillator offsets, 0 = calibrated tuning unchanged
 #define OFF_OSC_RANDOM 474     // patch-wide random per-note oscillator offset amount, 0 in older patches
 #define OFF_VOICE_STEAL 475    // 475-476: per-layer voice-stealing modes; 0 in older patches
-#define OFF_RESERVED 477       // 477-507: free (31 B), written 0
+#define OFF_NOTE_CENTER 477    // 477-478: per-layer Note Number center, encoded as note + 1
+#define OFF_VARIATION_FLAGS 479 // bit 0 filter, bit 1 envelopes
+#define OFF_RESERVED 480       // 480-507: free (28 B), written 0
 #define OFF_CHECKSUM 508
 #define SEQ_OFF 512
 #define SEQ_HEADER 4
@@ -462,8 +464,11 @@ int store_load_patch(int n, patch_t *patch)
     patch->env_time_scale = b[OFF_ENV_TIME_SCALE];
     patch->osc_variation = b[OFF_OSC_VARIATION];
     patch->osc_random = b[OFF_OSC_RANDOM];
-    for (int l = 0; l < 2; l++)
+    patch->variation_flags = b[OFF_VARIATION_FLAGS];
+    for (int l = 0; l < 2; l++) {
         patch->voice_steal[l] = b[OFF_VOICE_STEAL + l];
+        patch->note_center[l] = b[OFF_NOTE_CENTER + l];
+    }
     for (int l = 0; l < 2; l++)
         for (int i = 0; i < CHORD_BYTES; i++)
             patch->chord[l][i] = b[OFF_CHORD + CHORD_BYTES * l + i];
@@ -548,8 +553,11 @@ int store_save_patch(int n, const patch_t *patch)
     b[OFF_ENV_TIME_SCALE] = patch->env_time_scale;
     b[OFF_OSC_VARIATION] = patch->osc_variation;
     b[OFF_OSC_RANDOM] = patch->osc_random;
-    for (int l = 0; l < 2; l++)
+    b[OFF_VARIATION_FLAGS] = patch->variation_flags;
+    for (int l = 0; l < 2; l++) {
         b[OFF_VOICE_STEAL + l] = patch->voice_steal[l];
+        b[OFF_NOTE_CENTER + l] = patch->note_center[l];
+    }
     for (int l = 0; l < 2; l++)
         for (int i = 0; i < CHORD_BYTES; i++)
             b[OFF_CHORD + CHORD_BYTES * l + i] = patch->chord[l][i];
@@ -611,7 +619,8 @@ int store_save_patch(int n, const patch_t *patch)
     _Static_assert(OFF_ARP_RANGE + 1 <= OFF_ARP_EXTEND && OFF_ARP_EXTEND + 1 <= OFF_ARP_CHAOS, "arp overflow");
     _Static_assert(OFF_ARP_CHAOS + 1 <= OFF_CHORD && OFF_CHORD + 2 * CHORD_BYTES <= OFF_GLIDE_MODE, "chords overflow");
     _Static_assert(OFF_ENV_TIME_SCALE + 1 == OFF_OSC_VARIATION && OFF_OSC_VARIATION + 1 == OFF_OSC_RANDOM
-                   && OFF_OSC_RANDOM + 1 == OFF_VOICE_STEAL && OFF_VOICE_STEAL + 2 == OFF_RESERVED,
+                   && OFF_OSC_RANDOM + 1 == OFF_VOICE_STEAL && OFF_VOICE_STEAL + 2 == OFF_NOTE_CENTER
+                   && OFF_NOTE_CENTER + 2 == OFF_VARIATION_FLAGS && OFF_VARIATION_FLAGS + 1 == OFF_RESERVED,
                    "patch-wide settings overlap");
     _Static_assert(OFF_RESERVED <= OFF_CHECKSUM, "reserved bytes overlap");
     _Static_assert(SEQ_OFF + SEQ_SIZE == RECORD_SIZE && SEQ_DATA + SEQ_BYTES <= SEQ_CHECKSUM, "record size");

@@ -150,7 +150,7 @@
 
 // PRO-800 SysEx: F0 00 20 32 00 01 24 00 <data> F7
 static const uint8_t sysex_header[] = {0xF0, 0x00, 0x20, 0x32, 0x00, 0x01, 0x24, 0x00};
-#define SYSEX_MAX 237 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
+#define SYSEX_MAX 245 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
 
 static volatile uint32_t ms_ticks;
 static int direct_mode;
@@ -697,6 +697,7 @@ static const char cycle_names[ENV_PAGES][4][6] = {{"En.A", "En.F", "En.3", "En.4
                                                   {"Cn.A", "Cn.F", "Cn.3", "Cn.4"}, {"SCAL", "SCAL", "SCAL", "SCAL"}};
 static int cycle_env;  // the envelope page 6 shows (amp, filter, Env 3, Env 4)
 static int alt_page;   // pages 3 and 6: the value Arp Up-Dn has chosen: the voice share; ENV_PAGE_*; page 2: its key, the one shot's cycles
+static const char source_names[SRC_COUNT][5];
 // Page 6's modes: ADSR, DAHDSR, then cycling (free, then each clock division)
 enum { ENV_MODE_CYCLE = 2, ENV_MODE_COUNT = ENV_MODE_CYCLE + 1 + LFO_DIVISIONS };
 
@@ -714,6 +715,24 @@ static const char *page_name(int page)
         return "OvAr";
     if (page == PAGE_VOICE && alt_page == 3)
         return "OrAn";
+    if (page == PAGE_VOICE && alt_page == 4)
+        return "PrIo";
+    if (page == PAGE_VOICE && alt_page == 5)
+        return "UnIS";
+    if (page == PAGE_VOICE && alt_page == 6)
+        return "FL2O";
+    if (page == PAGE_VOICE && alt_page == 7)
+        return "EN2O";
+    if (page == PAGE_SPLIT && alt_page == 1)
+        return "n.Ct";
+    if (page == PAGE_SPLIT && alt_page == 2)
+        return "SCAL";
+    if (page == PAGE_SPLIT && alt_page == 3)
+        return "root";
+    if (page == PAGE_SPLIT && alt_page == 4)
+        return "norP";
+    if (page == PAGE_SPLIT && alt_page == 5)
+        return "n.Sr";
     if (page == PAGE_CYCLE)
         return cycle_names[alt_page][cycle_env];
     if (page == PAGE_LAYERS && alt_page)
@@ -764,10 +783,24 @@ static int setting_count(int page)
         return GLIDE_MODE_COUNT;
     if (page == PAGE_VOICE && alt_page == 1)
         return VOICE_STEAL_COUNT;
-    if (page == PAGE_VOICE && alt_page > 1)
+    if (page == PAGE_VOICE && (alt_page == 2 || alt_page == 3))
         return 100;
+    if (page == PAGE_VOICE && alt_page == 4)
+        return 3;
+    if (page == PAGE_VOICE && alt_page == 5)
+        return VOICE_COUNT - 1;
+    if (page == PAGE_VOICE && alt_page >= 6)
+        return 2;
     if (page == PAGE_LFO_TRIGGER && alt_page)
         return 99; // 1-99 cycles
+    if (page == PAGE_SPLIT && alt_page == 2)
+        return SCALE_COUNT;
+    if (page == PAGE_SPLIT && alt_page == 3)
+        return 12;
+    if (page == PAGE_SPLIT && alt_page == 4)
+        return PATCH_COUNT + 1;
+    if (page == PAGE_SPLIT && alt_page == 5)
+        return SRC_COUNT;
     if (page == PAGE_LAYERS && alt_page)
         return VOICE_COUNT; // automatic, then layer 1's 1-7
     if (page == PAGE_CYCLE && alt_page) {
@@ -776,6 +809,30 @@ static int setting_count(int page)
         return env_counts[alt_page];
     }
     return counts[page];
+}
+
+static int morph_source(void)
+{
+    const route_t *r = synth_routes(synth_edit_layer());
+    for (int i = 0; i < ROUTES; i++)
+        if (r[i].source && r[i].dest == DEST_MORPH && r[i].depth)
+            return r[i].source;
+    return SRC_NONE;
+}
+
+static int set_morph_source(int source)
+{
+    int layer = synth_edit_layer(), room = 0;
+    const route_t *r = synth_routes(layer);
+    for (int i = 0; i < ROUTES; i++)
+        if (!r[i].source || !r[i].depth || r[i].dest == DEST_MORPH)
+            room = 1;
+    if (source && !room)
+        return 0;
+    for (int i = 0; i < ROUTES; i++)
+        if (r[i].source && r[i].dest == DEST_MORPH)
+            synth_set_route(layer, (mod_source_t)r[i].source, DEST_MORPH, 0);
+    return !source || synth_set_route(layer, (mod_source_t)source, DEST_MORPH, 99);
 }
 
 static int setting_get(int page)
@@ -789,6 +846,13 @@ static int setting_get(int page)
     case PAGE_KEYTRACK: return synth_keytrack();
     case PAGE_BEND: return synth_bend_range() - 1;
     case PAGE_DETUNE: return synth_detune();
+    case PAGE_SPLIT:
+        if (alt_page == 1) return synth_note_center(synth_edit_layer());
+        if (alt_page == 2) return synth_scale() & 15;
+        if (alt_page == 3) return synth_scale() >> 4;
+        if (alt_page == 4) return synth_morph_target();
+        if (alt_page == 5) return morph_source();
+        return synth_split_note();
     case PAGE_VOICE:
         if (alt_page == 1)
             return synth_voice_steal_mode(synth_edit_layer());
@@ -796,6 +860,12 @@ static int setting_get(int page)
             return synth_osc_variation();
         if (alt_page == 3)
             return synth_osc_random();
+        if (alt_page == 4)
+            return synth_voice_mode(synth_edit_layer()) >> 2;
+        if (alt_page == 5)
+            return synth_unison_voices() - 2;
+        if (alt_page >= 6)
+            return synth_variation_flags() >> (alt_page - 6) & 1;
         return synth_voice_mode(synth_edit_layer()) & 3;
     case PAGE_DRIFT: return alt_page ? synth_glide_mode() : synth_drift();
     case PAGE_CYCLE: {
@@ -839,6 +909,20 @@ static void setting_set(int page, int value)
     case PAGE_KEYTRACK: synth_set_keytrack(value); break;
     case PAGE_BEND: synth_set_bend_range(value + 1); break;
     case PAGE_DETUNE: synth_set_detune(value); break;
+    case PAGE_SPLIT:
+        if (alt_page == 1)
+            synth_set_note_center(synth_edit_layer(), value);
+        else if (alt_page == 2)
+            synth_set_scale(value | (synth_scale() & ~15));
+        else if (alt_page == 3)
+            synth_set_scale((synth_scale() & 15) | value << 4);
+        else if (alt_page == 4)
+            load_morph(value);
+        else if (alt_page == 5)
+            set_morph_source(value);
+        else
+            synth_set_split_note(value);
+        break;
     case PAGE_VOICE:
         if (alt_page == 1) {
             synth_set_voice_steal_mode(synth_edit_layer(), value);
@@ -852,7 +936,21 @@ static void setting_set(int page, int value)
             synth_set_osc_random(value);
             break;
         }
-        { // the mode; the note priority stays (set it on the web page)
+        if (alt_page == 4) {
+            int layer = synth_edit_layer();
+            synth_set_voice_mode(layer, (synth_voice_mode(layer) & 3) | value << 2);
+            break;
+        }
+        if (alt_page == 5) {
+            synth_set_unison_voices(value + 2);
+            break;
+        }
+        if (alt_page >= 6) {
+            int bit = 1 << (alt_page - 6);
+            synth_set_variation_flags((synth_variation_flags() & ~bit) | (value ? bit : 0));
+            break;
+        }
+        { // the mode; the note priority stays
         int layer = synth_edit_layer();
         synth_set_voice_mode(layer, (synth_voice_mode(layer) & ~3) | value);
         break;
@@ -932,8 +1030,21 @@ static void show_setting(int page)
         int n = synth_layer_voices();
         char text[5] = {(char)('0' + n), '-', (char)('0' + VOICE_COUNT - n), 0};
         display_text(n ? text : "AUto");
+    } else if (page == PAGE_SPLIT && alt_page == 2) {
+        static const char scales[SCALE_COUNT][6] = {"OFF", "nAJ", "nIn", "dor", "PHrY", "LYd", "nIX",
+                                                    "H.nIn", "P.nAJ", "P.nIn", "bLUE", "UHoL", "CHro"};
+        display_text(scales[setting_get(page)]);
+    } else if (page == PAGE_SPLIT && alt_page == 4) {
+        int target = synth_morph_target();
+        if (target)
+            show_patch(target - 1);
+        else
+            display_text("nonE");
+    } else if (page == PAGE_SPLIT && alt_page == 5) {
+        int source = morph_source();
+        display_text(source ? source_names[source] : "nonE");
     } else if (page == PAGE_SPLIT)
-        display_number(synth_split_note());
+        display_number(setting_get(page));
     else if (page == PAGE_BEND)
         display_number(synth_bend_range());
     else if (page == PAGE_DETUNE)
@@ -946,7 +1057,14 @@ static void show_setting(int page)
     else if (page == PAGE_VOICE && alt_page == 1) {
         static const char modes[VOICE_STEAL_COUNT][5] = {"Stnd", "F1rs", "LASt", "HIgh", "LoSt", "SoFt", "LoUd"};
         display_text(modes[setting_get(page)]);
-    } else if (page == PAGE_VOICE && alt_page > 1)
+    } else if (page == PAGE_VOICE && alt_page == 4) {
+        static const char priorities[3][5] = {"LASt", "Lo", "HIgh"};
+        display_text(priorities[setting_get(page)]);
+    } else if (page == PAGE_VOICE && alt_page == 5)
+        display_number(setting_get(page) + 2);
+    else if (page == PAGE_VOICE && alt_page >= 6)
+        display_text(setting_get(page) ? "On" : "OFF");
+    else if (page == PAGE_VOICE && alt_page > 1)
         display_number(setting_get(page));
     else if (page == PAGE_VOICE) {
         static const char modes[4][5] = {"POLY", "nono", "LEG", "rObI"};
@@ -998,6 +1116,7 @@ static void step_lfo_shape(int step)
 // With no routes to browse, a hold starts MOD ASSIGN as a press does (it used to show nonE and leave, which read as the button not working).
 static int assigning, assign_source, assign_dest = DEST_NONE, assign_steps, browse_editing;
 static int assign_edit_original_source, assign_edit_original_dest, assign_edit_tenths, assign_edit_field;
+static int assign_edit_both, assign_edit_via;
 static int assign_confirmed; // the destination is settled (touched, or taken with Arp Assign): VALUE sets the depth
 static int assign_source_taken; // the source is settled; until then VALUE scrolls the sources
 // The knob that picked the source (-1 none) and when it last moved: a knob that stands for a source and a
@@ -1072,6 +1191,18 @@ static void show_depth(int tenths)
     if (tenths < 0)
         text[v >= 100 ? 0 : 1] = '-';
     display_text(text);
+}
+
+static void show_edit_via(void)
+{
+    if (assign_edit_field == 4) {
+        int source = assign_edit_via >= VIA_SOURCE ? assign_edit_via - VIA_SOURCE : SRC_LFO;
+        display_text(source_names[source]);
+    } else {
+        int v = assign_edit_via && assign_edit_via < VIA_SOURCE ? assign_edit_via : 100;
+        char text[6] = {(char)('0' + v / 100), '.', (char)('0' + v / 10 % 10), (char)('0' + v % 10), 0};
+        display_text(text);
+    }
 }
 
 static void show_route(void)
@@ -1179,6 +1310,11 @@ static void assign_begin(int source, int dest)
 static void assign_edit_finish(void)
 {
     int layer = synth_edit_layer();
+    if (!synth_via_allowed(assign_edit_via, assign_dest)) {
+        display_text("no");
+        display_until = ms_ticks + 800;
+        return;
+    }
     int whole = (assign_edit_tenths + (assign_edit_tenths < 0 ? -5 : 5)) / 10;
     int moved = route_present(layer, assign_edit_original_source, assign_edit_original_dest)
         ? synth_reassign_route(layer, (mod_source_t)assign_edit_original_source,
@@ -1191,6 +1327,14 @@ static void assign_edit_finish(void)
         display_until = ms_ticks + 800;
         return;
     }
+    const route_t *routes = synth_routes(layer);
+    for (int r = 0; r < ROUTES; r++)
+        if (routes[r].source == assign_source && routes[r].dest == assign_dest) {
+            int bit = 1 << r;
+            synth_set_route_both(layer, (synth_route_both(layer) & ~bit) | (assign_edit_both ? bit : 0));
+            synth_set_route_via(layer, (mod_source_t)assign_source, (mod_dest_t)assign_dest, assign_edit_via);
+            break;
+        }
     assigning = 0;
     browsing = 1;
     browse_editing = 0;
@@ -1308,6 +1452,8 @@ static void assign_short_press(void)
         assign_edit_original_source = r->source;
         assign_edit_original_dest = r->dest;
         assign_edit_tenths = synth_route_tenths(synth_edit_layer(), (mod_source_t)r->source, (mod_dest_t)r->dest);
+        assign_edit_both = synth_route_both(synth_edit_layer()) >> slots[browse_index] & 1;
+        assign_edit_via = synth_route_via(synth_edit_layer(), slots[browse_index]);
         assign_edit_field = 2;
         show_value_at = 0;
         show_depth(assign_edit_tenths);
@@ -1341,6 +1487,28 @@ static void assign_hold(void)
 // Handles a control event while assigning or browsing. Returns 1 if it was used.
 static int assign_event(control_kind_t kind, int index, int32_t value)
 {
+    if (kind == CONTROL_ENCODER && browse_editing && assign_edit_field >= 3) {
+        assign_steps += (int)value;
+        if (assign_steps >= 4 || assign_steps <= -4) {
+            int step = assign_steps > 0 ? 1 : -1;
+            assign_steps = 0;
+            if (assign_edit_field == 3) {
+                int n = assign_edit_via && assign_edit_via < VIA_SOURCE ? assign_edit_via : 100;
+                n += step;
+                assign_edit_via = n < 1 ? 1 : n > VIA_NUMBER_MAX ? VIA_NUMBER_MAX : n;
+            } else {
+                int source = assign_edit_via >= VIA_SOURCE ? assign_edit_via - VIA_SOURCE : SRC_NONE;
+                do {
+                    source = scroll_next(source_order, (int)sizeof source_order, source, step);
+                } while (!synth_via_allowed(VIA_SOURCE + source, assign_dest));
+                assign_edit_via = VIA_SOURCE + source;
+            }
+            show_edit_via();
+            show_value_at = 0;
+            display_until = 0;
+        }
+        return 1;
+    }
     if (browsing) {
         if (kind == CONTROL_ENCODER) {
             assign_steps += (int)value;
@@ -1967,6 +2135,8 @@ static void idle_display(void)
             display_text(source_names[assign_source]);
         else if (assign_edit_field == 1)
             display_text(dest_names[assign_dest]);
+        else if (assign_edit_field >= 3)
+            show_edit_via();
         else
             show_depth(assign_edit_tenths);
     }
@@ -2508,6 +2678,26 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         }
         return;
     }
+    if (browse_editing && shift_active() && kind == CONTROL_BUTTON && value && (index == BUTTON_1 || index == BUTTON_2)) {
+        if (index == BUTTON_1) {
+            assign_edit_both = !assign_edit_both;
+            display_text(assign_edit_both ? "b.On" : "b.OF");
+        } else {
+            assign_edit_field = assign_edit_field == 3 ? 4 : assign_edit_field == 4 ? 2 : 3;
+            if (assign_edit_field == 3 && assign_edit_via >= VIA_SOURCE)
+                assign_edit_via = 100;
+            if (assign_edit_field == 4 && assign_edit_via < VIA_SOURCE)
+                assign_edit_via = VIA_SOURCE + SRC_LFO;
+            if (assign_edit_field == 2)
+                show_depth(assign_edit_tenths);
+            else
+                show_edit_via();
+        }
+        assign_steps = 0;
+        show_value_at = 0;
+        display_until = 0;
+        return;
+    }
     if (kind == CONTROL_BUTTON && index == BUTTON_REC && !value) {
         compare_end(); // (whether or not Shift is still down)
         rec_used = 0;
@@ -2583,8 +2773,14 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         case BUTTON_SEQ1: case BUTTON_SEQ2: { // copy the edit layer there
             int to = index == BUTTON_SEQ2;
             if (to != synth_edit_layer()) {
-                synth_copy_layer(synth_edit_layer(), to);
-                display_text("CoPY");
+                int ok = 1;
+                if (menu_open && menu_page == PAGE_CYCLE)
+                    synth_copy_envelope(synth_edit_layer(), to, cycle_env);
+                else if (menu_open && (menu_page == PAGE_LFO_SYNC || menu_page == PAGE_LFO_TRIGGER))
+                    ok = synth_copy_lfo(synth_edit_layer(), to, synth_lfo_select());
+                else
+                    synth_copy_layer(synth_edit_layer(), to);
+                display_text(ok ? "CoPY" : "FULL");
             } else
                 display_text("SAnE");
             display_until = ms_ticks + 1000;
@@ -2889,8 +3085,10 @@ static void control_event(control_kind_t kind, int index, int32_t value)
             alt_page = !alt_page;
         else if (page == PAGE_SYS_HOLD)
             alt_page = !alt_page;
+        else if (page == PAGE_SPLIT)
+            alt_page = (alt_page + 1) % 6;
         else if (page == PAGE_VOICE)
-            alt_page = (alt_page + 1) % 4;
+            alt_page = (alt_page + 1) % 8;
         if (page == PAGE_CYCLE)
             cycle_env = menu_page == PAGE_CYCLE ? (cycle_env + 1) % 4 : synth_env_select() ? synth_env_select() + 1 : 0;
         if (page >= 0 && page < PAGE_ALL) {
@@ -2951,7 +3149,13 @@ static void control_event(control_kind_t kind, int index, int32_t value)
             int step = shift_active() && count > 20 ? 10 : 1; // Shift: tens on the long pages (tempo, CCs, slots)
             int next = (setting_get(menu_page) + (encoder_steps > 0 ? step : count - step)) % count;
             encoder_steps = 0;
-            setting_set(menu_page, next);
+            if (menu_page == PAGE_SPLIT && alt_page == 5 && !set_morph_source(next)) {
+                display_text("FULL");
+                display_until = ms_ticks + 800;
+                return;
+            }
+            if (menu_page != PAGE_SPLIT || alt_page != 5)
+                setting_set(menu_page, next);
             show_value_at = 0;
             display_until = 0;
             idle_display();
@@ -2996,6 +3200,7 @@ typedef enum {
     // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 until something else
     // shows, 2-20 seconds; #61) and the Sync Clock LED off the beat (1; #53). The read-only ones move up by two
     SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE, SET_OSC_VARIATION, SET_OSC_RANDOM,
+    SET_NOTE_CENTER_L1, SET_NOTE_CENTER_L2, SET_FILTER_VARIATION, SET_ENV_VARIATION,
     SET_WRITABLE,                                       // read-only from here
     SET_ENV_SELECT = SET_WRITABLE, SET_PRESET_MODE, SET_CURRENT_PATCH, SET_MORPH, SET_COUNT // morph: set with 44
 } host_setting_t;
@@ -3072,6 +3277,9 @@ static int host_setting_get(int id)
     case SET_ENV_SCALE: return synth_env_time_scale();
     case SET_OSC_VARIATION: return synth_osc_variation();
     case SET_OSC_RANDOM: return synth_osc_random();
+    case SET_NOTE_CENTER_L1: case SET_NOTE_CENTER_L2: return synth_note_center(id - SET_NOTE_CENTER_L1);
+    case SET_FILTER_VARIATION: return synth_variation_flags() & 1;
+    case SET_ENV_VARIATION: return synth_variation_flags() >> 1 & 1;
     case SET_MORPH: return synth_morph_target();
     case SET_ENV_SELECT: return synth_env_select();
     case SET_PRESET_MODE: return preset_mode;
@@ -3102,6 +3310,8 @@ static int host_setting_set(int id, int value)
         [SET_DISPLAY_HOLD] = 21, [SET_QUIET_BEAT] = 2, [SET_ENV_SCALE] = ENV_TIME_SCALE_COUNT,
         [SET_OSC_VARIATION] = 100,
         [SET_OSC_RANDOM] = 100,
+        [SET_NOTE_CENTER_L1] = 128, [SET_NOTE_CENTER_L2] = 128,
+        [SET_FILTER_VARIATION] = 2, [SET_ENV_VARIATION] = 2,
     };
     if (id < 0 || id >= SET_WRITABLE || value < 0 || value >= counts[id] || (id == SET_UNISON_VOICES && value < 2))
         return 0;
@@ -3218,6 +3428,14 @@ static int host_setting_set(int id, int value)
     case SET_ENV_SCALE: synth_set_env_time_scale(value); break;
     case SET_OSC_VARIATION: synth_set_osc_variation(value); break;
     case SET_OSC_RANDOM: synth_set_osc_random(value); break;
+    case SET_NOTE_CENTER_L1: case SET_NOTE_CENTER_L2:
+        synth_set_note_center(id - SET_NOTE_CENTER_L1, value);
+        break;
+    case SET_FILTER_VARIATION: case SET_ENV_VARIATION: {
+        int bit = 1 << (id - SET_FILTER_VARIATION);
+        synth_set_variation_flags((synth_variation_flags() & ~bit) | (value ? bit : 0));
+        break;
+    }
     default:
         synth_set_lfo_shape((id - SET_SHAPE_L1_LFO1) / 2, (id - SET_SHAPE_L1_LFO1) % 2, value);
         break;
@@ -4301,8 +4519,13 @@ static void handle_midi(void)
             if (direct_mode)
                 break;
             int channel = p[1] & 0x0F, pv = synth_channel_voice(channel);
-            if (p[3] && menu_open && menu_page == PAGE_SPLIT) { // play a note to set the split point
-                synth_set_split_note(p[2]);
+            if (p[3] && menu_open && menu_page == PAGE_SPLIT && (alt_page == 0 || alt_page == 1 || alt_page == 3)) {
+                if (alt_page == 1)
+                    synth_set_note_center(synth_edit_layer(), p[2]);
+                else if (alt_page == 3)
+                    synth_set_scale((synth_scale() & 15) | (p[2] % 12) << 4);
+                else
+                    synth_set_split_note(p[2]);
                 show_setting(PAGE_SPLIT);
             } else if (!synth_channel_plays(channel)) {
                 break;

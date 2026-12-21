@@ -63,6 +63,8 @@ int synth_macro_offset(int layer, int which);
 void synth_set_macro_offset(int layer, int which, int value);
 // Copies a layer's sound (knobs, Env 3 / 4, LFOs, routes, voice mode, macro offsets) onto the other
 void synth_copy_layer(int from, int to);
+int synth_copy_lfo(int from, int to, int which);
+void synth_copy_envelope(int from, int to, int env);
 // The layers (bit 0 layer 1, bit 1 layer 2) a key would play, and playing a note on given layers (the sequencer).
 int synth_key_layers(uint8_t note, int channel);
 void synth_note_on_layers(uint8_t note, uint8_t velocity, int layers);
@@ -126,6 +128,8 @@ void synth_set_osc_tune_mode(int layer, int osc, int mode);
 // the filter ADSR knobs edit (0 = bottom: filter envelope, 1 = middle: Env 3, 2 = top: Env 4).
 int synth_keytrack(void);
 void synth_set_keytrack(int amount);
+int synth_note_center(int layer);
+void synth_set_note_center(int layer, int note);
 int synth_env_select(void);
 
 // Voice modes per layer (bits: mode | priority << 2)
@@ -211,6 +215,8 @@ void synth_set_osc_variation(int amount);
 // Patch-wide random pitch offsets sampled independently per oscillator at note-on, held for that note: 0-99.
 int synth_osc_random(void);
 void synth_set_osc_random(int amount);
+int synth_variation_flags(void);
+void synth_set_variation_flags(int flags);
 
 // Synced cycling per envelope (0 amp, 1 filter, 2 Env 3, 3 Env 4): 0 free, else an LFO clock division + 1. Synced,
 // the cycle lasts that division and the four knobs share it out.
@@ -245,6 +251,7 @@ int synth_set_route_tenths(int layer, mod_source_t source, mod_dest_t dest, int 
 int synth_route_fine(int layer, int slot); // the tenths on that slot's depth (mod.h)
 int synth_route_tenths(int layer, mod_source_t source, mod_dest_t dest); // the exact depth, as synth_route()
 int synth_route_via(int layer, int slot);
+int synth_via_allowed(int via, int dest);
 int synth_set_route_via(int layer, mod_source_t source, mod_dest_t dest, int via);
 // A route becomes another at once, in its slot with its Both mark, with no hold at 0. Onto a route that's there, that one
 // takes the depth and this one goes. Returns 0 for a depth of 0 or what's no route.

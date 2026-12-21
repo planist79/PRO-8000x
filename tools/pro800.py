@@ -1219,6 +1219,7 @@ SETTING_NAMES = (["lfo-sync", "lfo-trigger", "layers", "split", "keytrack", "lfo
                     "unison-voices", "arp-range", "arp-extend", "arp-chaos", "init-patch",
                     "midi-socket", "notes-out", "out-channel", "clock-out", "knob-cc", "cc-out-a", "cc-out-b", "pc-out",
                     "display-hold", "beat-led", "env-scale", "osc-variation", "osc-random",
+                    "note-center 1", "note-center 2", "filter-variation", "env-variation",
                     "env-select", "preset-mode", "patch", "morph"])
 LINK_NAMES = ["amp-env", "filter-env", "env3", "env4", "lfo1", "lfo2", "filter"]
 SOCKET_NAMES = ["thru", "out", "merge"]  # the THRU socket (0.10.0)
@@ -1264,6 +1265,7 @@ def set_setting():
              "clock midi|internal|sync-in | bpm <30-300> | midi-channel all|<1-16> | pickup on|off | init-patch none|<slot> | "
              "midi-socket thru|out|merge | notes-out off|keys|played | out-channel follow|<1-16> | clock-out|knob-cc|pc-out on|off | "
              "display-hold auto|stay|<2-20 s> | beat-led on|off | env-scale standard|gentle|gentlest | osc-variation|osc-random <0-99> | "
+             "note-center <layer 1|2> <0-127> | filter-variation|env-variation on|off | "
              "cc-out-a|cc-out-b default|<1-127, not 1 6 32 38 64 96-101 120-127> | "
              f"shape <layer 1|2> <lfo 1|2> {'|'.join(SHAPE_NAMES)} | lfo2-dests <layer 1|2> none|pitch,filter,pw | "
              "cycle <layer 1|2> none|amp,filter,env3,env4 | steps <layer 1|2> <lfo 1|2> <x.x.xx.. (1-16 steps)> | "
@@ -1317,6 +1319,10 @@ def set_setting():
         setting = (SETTING_NAMES.index("osc-variation"), v)
     elif n == 2 and name == "osc-random" and (v := int_in(args[1], 0, 99)) is not None:
         setting = (SETTING_NAMES.index("osc-random"), v)
+    elif n == 3 and name == "note-center" and layer is not None and (v := int_in(args[2], 0, 127)) is not None:
+        setting = (SETTING_NAMES.index(f"note-center {layer}"), v)
+    elif n == 2 and name in ("filter-variation", "env-variation") and args[1] in ("off", "on"):
+        setting = (SETTING_NAMES.index(name), int(args[1] == "on"))
     elif n == 2 and name in ("clock-out", "knob-cc", "pc-out") and args[1] in ("on", "off"):
         setting = ({"clock-out": 99, "knob-cc": 100, "pc-out": 103}[name], int(args[1] == "on"))
     elif (n == 2 and name in ("cc-out-a", "cc-out-b") and (v := 0 if args[1] == "default" else int_in(args[1], 1, 127)) is not None
@@ -1481,7 +1487,9 @@ def setting_text(i, v):
     if i == SETTING_NAMES.index("osc-variation"):
         return "off" if v == 0 else f"{v}% (up to ±20 cents)"
     if i == SETTING_NAMES.index("osc-random"):
-        return "off" if v == 0 else f"{v}% (up to ±{10 * v / 99:.1f} cents)"
+        return "off" if v == 0 else f"{v}% (up to ±{4 * v / 99:.1f} cents)"
+    if i in (SETTING_NAMES.index("filter-variation"), SETTING_NAMES.index("env-variation")):
+        return "on" if v else "off"
     if i == 92:
         return "1 octave" if v == 0 else f"{v + 1} octaves"
     if i == 93:

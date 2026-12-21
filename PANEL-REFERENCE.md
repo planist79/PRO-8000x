@@ -34,7 +34,7 @@ See [release notes](RELEASE-NOTES.md) for the version-by-version history.
 | Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
 | LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |
 | Arp Up-Dn | Selects LFO 1 or LFO 2. In some menu pages it advances a sub-page. |
-| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. When VALUE rests, the route number shows for 1 second and source, destination and depth for 2 seconds each. A short press while browsing edits the selected route. |
+| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route. Shift + 1 toggles Both; Shift + 2 selects Via number, Via source or depth, with VALUE adjusting Via. Press Arp Assign to accept or Preset to cancel. |
 | Seq 1 / Seq 2 | Select the layer being edited. Hold one while turning FREQ A or FREQ B to choose that oscillator's tuning mode. |
 | Preset | Switches between preset and manual-panel mode. |
 | Rec | Starts a patch save; press again to save to the selected slot. |
@@ -94,18 +94,20 @@ survive patch changes.
 
 Press Settings, then a number key. VALUE changes the selected value; Shift makes ten-step changes on long-value
 pages. Press Settings to close the menu.
+With Settings key 1 or 2 open, Shift + Seq 1/2 copies the selected LFO from the edit layer to that layer; with key 6
+open it copies the selected envelope. `FULL` means the LFO's routes would not fit and nothing was copied.
 
 | Key | Page | Available functions and values |
 |---|---|---|
 | 1 | LFO sync | Selected LFO: Free or Clock sync. |
 | 2 | LFO trigger | Free, First key, Every key, Per voice, One shot or One-shot per voice. Press 2 again for one-shot cycle count, 1-99. |
 | 3 | Layers | Off, Split, Stack, Channel, 8CH or MPE. Arp Up-Dn selects automatic or manual voice allocation between layers. |
-| 4 | Split | Split note, 0-127; playing a key selects its note. |
+| 4 | Split, scale and morph | Press 4 repeatedly for `SPLt`, per-layer Note Number center `n.Ct`, `SCAL`, `root`, morph target `norP` and source `n.Sr`. Play a key to select split, center or root. Changing morph source replaces the edit layer's Morph routes with one at depth 99. |
 | 5 | Keytrack | Off, Half or Full. |
 | 6 | Envelopes | Select Amp, Filter, Env 3 or Env 4. Set ADSR, DAHDSR or free/synced cycling; Arp Up-Dn accesses trigger, seconds/note timing, curve and cycle count. ATT/DEC become delay/hold controls in DAHDSR mode. |
 | 7 | Bend | Pitch-bend range, 1-12 semitones. |
 | 8 | Detune | Unison spread, 0-100 cents. |
-| 9 | Voice | Cycle voice mode (`UOIC`), stealing mode (`StAL`), `OvAr`, then `OrAn` for the edit layer. Stealing choices display as `Stnd`, `F1rs`, `LASt`, `HIgh`, `LoSt`, `SoFt`, `LoUd` (Standard, First, Last, Highest, Lowest, Softest, Loudest). |
+| 9 | Voice | Cycle voice mode (`UOIC`), stealing (`StAL`), `OvAr`, `OrAn`, note priority (`PrIo`), unison voices (`UnIS`), filter variation (`FL2O`) and envelope variation (`EN2O`). The last two are patch-wide and off by default; see the manual for their bounds. |
 | 0 | Drift | Per-voice Drift, 0-99. Arp Up-Dn switches to Glide mode: Fixed Rate or Fixed Time. |
 
 ## System menu
