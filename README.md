@@ -6,6 +6,21 @@ this repository are listed separately below. See [Klaine's original repository](
 
 <img width="480" height="83" alt="image" src="https://github.com/user-attachments/assets/d592778e-285e-4bd4-bfe0-153fd5096faa" />
 
+Main features of PRO-8000x
+
+- Round Robin voice allocation 
+- Fixed-time glide mode
+- Direct mod-matrix route editing 
+- Envelope time scaling (patch-stored)
+- Oscillator variation per-voice (patch-stored)
+- Oscillator randomness per-note (patch-stored)
+- Modulation destinations for both oscillator-variation settings
+- Voice-stealing policies per layer: Standard, First, Last, Highest, Lowest, Softest and Loudest (patch-stored)
+- More: added panel shortcuts, change display/LED brightness, ...
+
+
+
+
 
 ## Klaine's original PRO-8000 firmware
 
