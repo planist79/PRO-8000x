@@ -6,7 +6,7 @@ maintained in this repository.
 
 <img width="864" height="1152" alt="image" src="https://github.com/user-attachments/assets/2b7e75fc-c523-4211-a332-bc1c1861bd70" />
 
-This manual covers the combined firmware in PRO-8000x 0.12.2. The original engine and features from Klaine's
+This manual covers the combined firmware in PRO-8000x 0.12.3. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
 For a concise fork-only feature list and compatibility notes, see [PRO-8000x additions](PRO-8000X-ADDITIONS.md).
 The original-engine guides on the website retain their Klaine attribution; this manual integrates operation of the
@@ -63,7 +63,7 @@ The stock sequencer and arpeggiator are gone; their buttons do other jobs now.
 | VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), a Shift secondary while its value shows, or the displayed switch value. For a waveform switch it cycles the eight combinations listed above; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. In preset mode, VALUE browses patches only while the patch number or its dotted preview is displayed; other screens reserve VALUE for their displayed value or ignore it. |
 | Seq 1 / Seq 2 | Choose the layer the knobs edit (LED); hold one while turning FREQ A or B to change that oscillator's tuning mode. |
 | Arp Up-Dn | Choose LFO 1 or LFO 2 for the LFO knobs, the shape button and the LFO routing buttons (LED lit = LFO 2). |
-| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). Shift + 1 toggles Both; Shift + 2 cycles Via number, Via source and depth, with VALUE changing the selected Via. Changes are staged until a short press accepts; PRESET cancels, and hold exits. |
+| Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). Shift + 1 toggles Both; Shift + 2 cycles Via number, Via source and depth, with VALUE changing the selected Via. Edits are heard immediately; a short press accepts them, PRESET cancels, and hold exits without accepting. |
 | Preset | Preset mode (a patch loaded) ↔ manual mode (the panel is live). |
 | Rec | Save (blinks, choose the slot, Rec again). Hold Rec and press Seq 1: record sequence steps from MIDI (`rSEq`, see Sequencer). |
 | Perf | Hold it (0.6 s) to load the init sound: one sawtooth, filter open, velocity on the volume and the cutoff, or your own init patch (see Settings menu → System menu). A tap only shows `HoLd`. |
@@ -81,7 +81,7 @@ The display shows a knob's value while you turn it, in real units where it has o
 | FIL ENV AMT | semitones, signed (`-4.5`, `  18`) | ±72, squared: fine near the centre (25 % from the centre = 4.5, half = 18) |
 | PMOD FIL ENV | semitones (` 3.00`, ` 12.0`) | 0-48, squared (a quarter = 3, half = 12) |
 | LFO FREQ | Hz (` 1.60`), or the clock division when synced | 0.05-51 Hz, exponential |
-| GLIDE | rate time constant / Fixed Time duration (` 150` ms, ` 1.25` s), `OFF` at the bottom | 2 ms-2 s; mode at Settings key 0, Arp Up-Dn |
+| GLIDE | rate time constant / Fixed Time duration (` 150` ms, ` 1.25` s), `OFF` at the bottom | 2 ms-2 s; mode at Settings key 7 |
 | Envelope times | ms / s (see Envelopes) | |
 | PW A / B | 0-99 | the pulse is high for 5-95 % of the cycle, 50 a square; LFO → PW and routes can push it past 95 % to silence (at the bottom it stays a thin pulse: the oscillator's narrowest) |
 | everything else | 0-99 | |
@@ -324,7 +324,7 @@ from 48), for controller templates made for it; set CC A off 11 to have its Freq
 
 The synth sends MIDI on USB and, when you ask, on the rear THRU socket. Everything is off by default, and the THRU
 socket passes the IN socket through as before. These are system-wide settings (stored a second after a change): the
-system menu's key 8 (Arp Up-Dn steps through its six pages), the web page's System tab (MIDI out), or `pro800 set`.
+system menu's key 8 (press 8 repeatedly for its six pages), the web page's System tab (MIDI out), or `pro800 set`.
 
 | Page | Setting | Values | `pro800 set` |
 |---|---|---|---|
@@ -472,7 +472,7 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   continuously; `OrAn` is sampled at note-on. Enable them on the panel, in the editor, or with
   `pro800 set filter-variation|env-variation on|off`. They are saved in the patch and JSON sound; Variation scale is
   system-wide and is not.
-- **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
+- **Glide mode** (Settings key 7, `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
 - **Scale** (Settings key 4 cycle or web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO
   2 → pitch, routes to Pitch A + B), snaps to the scale. An S&H or drift LFO on pitch plays melodies; a sequence's
@@ -556,9 +556,9 @@ Settings → key 3 (`LAYr`) has six modes:
 | `8CH` | Layer 1, one voice per MIDI channel | Channels 1-8 each play one voice, mono, with their own pitch bend (the bend-range setting), pressure and CC 74. Channels 9-16 play nothing. For sequencers that drive eight mono lines. |
 | `nPE` | Layer 1, one voice per member channel | MPE, lower zone: channel 1 is the master (its bend, mod wheel, pressure and pedal reach every voice, its notes play polyphonically), channels 2-9 each play one voice with 48 semitones of bend, their own pressure and CC 74. The usual MPE controller default; the firmware doesn't read the RPNs that change it. |
 
-**Voices per layer** (0.9.0): on the `LAYr` page, Arp Up-Dn switches to `Lr.Uo`, how split, stack and channel
+**Voices per layer** (0.9.0): on the `LAYr` page, press 3 again for `Lr.Uo`, how split, stack and channel
 mode share the eight voices: VALUE chooses `AUto` (4 + 4, or 7 + 1 with one layer mono or legato) or layer 1's
-count, `1-7` … `7-1` (layer 1 - layer 2); Arp Up-Dn goes back. A stack of a 6-voice pad and a 2-voice lead is
+count, `1-7` … `7-1` (layer 1 - layer 2); press 3 again to go back. A stack of a 6-voice pad and a 2-voice lead is
 `6-2`. Changing it releases every note. It's stored in the patch; the web page has it as Voices next to Layers.
 
 In both per-channel modes the mod matrix's `Timbre` source is that voice's CC 74, and `Aftertouch` its channel
@@ -608,7 +608,7 @@ LFO 2). The selection applies to:
 - the Sync and Retrigger settings pages.
 
 **Shapes:** press LFO Shape to step to the next one. For the default 2 seconds afterwards—or the duration selected in
-System menu key 9, including Stay—VALUE steps through them both ways, until something else shows on the display: a knob
+System menu key 0, including Stay—VALUE steps through them both ways, until something else shows on the display: a knob
 (VALUE then fine-adjusts it) or another button's name. The button's up/down position no longer means anything.
 
 **Delay and fade-in** (web page, LFO sections, or `pro800 set lfo-delay|lfo-fade 1|2 <0-99>`): each LFO can wait
@@ -946,14 +946,16 @@ Shift + FIL ENV AMT turn them (see Shift): the same routes as here.
 **Browse:** hold Arp Assign for half a second (LED steady). Turn VALUE to step through the edit layer's routes by
 number, `nod1` to `nod9`, then `no10` to `no16` (n stands in for m on the display). When VALUE rests, the route shown cycles through its number for 1 second, then its source, destination and depth for
 2 seconds each. A short press opens the route shown for editing;
-PMOD FIL ENV selects its source, PMOD OSC B its destination, and NOISE its depth. The changes preview in the display;
-a short press accepts them and returns to the list, while PRESET cancels the edits and returns to the preset view.
+PMOD FIL ENV selects its source, PMOD OSC B its destination, and NOISE its depth. The changes are heard immediately
+and shown on the display; a short press accepts them and returns to the list, while PRESET cancels the edits, restores
+the original sound and returns to the preset view.
 While editing, **Shift + 1** toggles the staged Both mark (`b.On` / `b.OF`). **Shift + 2** cycles Via number,
 Via source and depth. VALUE sets a number from 0.01 to 8.00, or scrolls sources; returning to depth leaves the selected
 Via in place. Switching between number and source starts that kind at 1.00 or LFO 1. Fixed is not a Via source;
-macro Via into a macro is refused (`no`), and the route remains unchanged until corrected or cancelled.
+macro Via into a macro is refused (`no`): the original route is heard until corrected or cancelled.
 Zero-depth routes remain available while browsing or editing; their five-second removal timer resumes when MOD ASSIGN closes.
-Holding Arp Assign leaves MOD ASSIGN. If the layer has no routes (the init sound has two, so there a hold browses them),
+Holding Arp Assign cancels any edits and leaves MOD ASSIGN. Changing the edit layer, loading a patch or changing the
+routes from MIDI also cancels the edit. If the layer has no routes (the init sound has two, so there a hold browses them),
 the hold starts MOD ASSIGN (`SrC`) as a press does.
 
 **Copy one LFO or envelope:** open Settings key 1 or 2 for the selected LFO, or key 6 for the selected envelope;
@@ -1181,25 +1183,26 @@ a second after the last change, see Settings menu):
   yet tried with a real clock source.
 
 The Sync Clock LED blinks on the beat of whichever clock is in use, so a missing MIDI clock shows at once. For a quiet
-panel, the system menu's key 0 (`bEAt`) turns that off.
+panel, press the system menu's key 6 twice (`bEAt`) to turn that off.
 
 ## Settings menu
 
-Settings opens it (LED on, `SEt`). A number key picks a page, VALUE changes the value (with Shift held, ten at a
-time on a page with more than 20 values), and Settings closes it.
+Settings opens it (LED on, `SEt`). A number key picks a page; press it again to cycle its subpages. VALUE changes
+the value (with Shift held, ten at a time on a page with more than 20 values), and Settings closes it. Key 6 is the
+exception: repeat 6 to choose an envelope and use Arp Up-Dn for its settings.
 
 | Key | Page | Values |
 |---|---|---|
 | 1 | `SYnC` / `SYn2`: selected LFO's sync | `FrEE`, `CLoC` |
 | 2 | `trIG` / `trI2`: selected LFO's retrigger (2 again: a one shot's cycles, `Cn.1` / `Cn.2`) | `FrEE`, `1St`, `EACH`, `PoLY`, `1Sht`, `1S.Po`; cycles `1` … `99` |
-| 3 | `LAYr`: layer mode (Arp Up-Dn: `Lr.Uo`, the voices per layer) | `OFF`, `SPLt`, `StAC`, `CHAn`, `8CH`, `nPE`; `AUto`, `1-7` … `7-1` |
+| 3 | `LAYr`: layer mode (3 again: `Lr.Uo`, the voices per layer) | `OFF`, `SPLt`, `StAC`, `CHAn`, `8CH`, `nPE`; `AUto`, `1-7` … `7-1` |
 | 4 | `SPLt`, `n.Ct`, `SCAL`, `root`, `norP` morph target, `n.Sr` morph source | Split and center: 0-127 or play a note; root: 0-11 (C-B) or play a note; morph: none or P1-P128, and none or a source |
 | 5 | `trAC`: keyboard tracking (also the switch) | `OFF`, `HALF`, `FULL` |
 | 6 | `En.A` / `En.F` / `En.3` / `En.4`: envelope mode (6 again: next one; Arp Up-Dn: its trigger `tr.A`, timing `tI.A`, curve `CU.A`, cycles `Cn.A`; ATT / DEC: delay / hold) | `AdSr`, `dAHd`, `CYCL`, `8bAr` … `1-32`; trigger `dn`, `UP`; timing `SEC`, `SYnC`; curve `AnLG`, `LIn`, `SUEL`; cycles `LOOP`, `1` … `99` |
-| 7 | `bEnd`: pitch bend range | 1-12 semitones (default 2) |
+| 7 | `GLId`: glide mode; 7 again: `bEnd` pitch bend range | `rAtE`, `tInE`; bend 1-12 semitones (default 2) |
 | 8 | `dEtU`: unison detune, cents between the outermost voices | 0-100 (default 14) |
 | 9 | `UOIC`: voice mode; then `StAL`, `OvAr`, `OrAn`, `PrIo`, `UnIS`, `FL2O`, `EN2O` | Voice mode `POLY`, `nono`, `LEG`, `rObI`; stealing `Stnd`, `F1rs`, `LASt`, `HIgh`, `LoSt`, `SoFt`, `LoUd`; variation 0-99; priority `LASt`, `Lo`, `HIgh`; unison voices 2-8; filter and envelope variation `OFF` / `On` |
-| 0 | `drFt`: drift (Arp Up-Dn: `GLId`, glide mode) | 0-99; `rAtE`, `tInE` |
+| 0 | `drFt`: drift | 0-99 |
 
 Settings live in the patch, so save the patch to keep them.
 
@@ -1216,22 +1219,22 @@ Shift + 1-9 goes to a page of the settings menu instead.
 | 3 | `CC.A`: CC A's controller (also Shift + A LEVEL) | 1-127 (default 11) |
 | 4 | `CC.b`: CC B's controller (also Shift + B LEVEL) | 1-127 (default 2) |
 | 5 | `CLoC`: the clock source (also Shift + Sync Clock) | `nIdI`, `Int`, `SYnC` |
-| 6 | `tEnP`: the internal clock's tempo (also tapping Sync Clock) | 30-300 BPM |
+| 6 | `tEnP`: internal clock tempo; 6 again: `bEAt` beat LED | 30-300 BPM; `on`, `OFF` |
 | 7 | `InIt`: your init patch, what a held Perf loads | `nonE` (the built-in sound), `P  1` … `P128` |
-| 8 | `dIn`: MIDI out (Arp Up-Dn: `nOtE`, `CH.ou`, `CL.ou`, `Pt.CC`, `PC.ou`; see MIDI out) | `tHru`, `Out`, `nErG`; `OFF`, `In`, `PLAY`; `FoL`, 1-16; `OFF`, `on` |
-| 9 | `diSP`: display hold; press 9 again for `dBrt` brightness, and again for `vArS` variation scale | `Auto`, `StAY`, 2-20 s; brightness 0-9; variation scale 0-100% (default 50%) |
-| 0 | `bEAt`: the Sync Clock LED on the beat | `on`, `OFF` |
+| 8 | `dIn`: MIDI out (8 again: `nOtE`, `CH.ou`, `CL.ou`, `Pt.CC`, `PC.ou`; see MIDI out) | `tHru`, `Out`, `nErG`; `OFF`, `In`, `PLAY`; `FoL`, 1-16; `OFF`, `on` |
+| 9 | `vArS`: variation scale | 0-100% (default 50%) |
+| 0 | `diSP`: display hold; 0 again: `dBrt` brightness | `Auto`, `StAY`, 2-20 s; brightness 0-9 |
 
 Perf and Rec do nothing while it's open.
 
-On System key 9, repeated presses cycle through `diSP` (display hold), `dBrt` (shared display and LED brightness),
-and `vArS` (system-wide variation scale), then return to `diSP`. The HT16K33 drives the display and LEDs together, so
-brightness cannot be adjusted independently. Brightness 0 is dimmest and 9 is brightest; the default is 9. Variation
+On System key 0, repeated presses cycle through `diSP` (display hold) and `dBrt` (shared display and LED brightness).
+The HT16K33 drives the display and LEDs together, so brightness cannot be adjusted independently. Brightness 0 is
+dimmest and 9 is brightest; the default is 9. System key 9's variation
 scale is 0-100%, default 50%, and is stored system-wide after a second. It scales fixed and random oscillator pitch
 variation and the optional linked filter/envelope variation, without changing the patch-stored amounts or toggles.
 Set it from the editor's System tab or with `pro800 set variation-scale <0-100>`.
 
-**The display's hold** (key 9, `diSP`) keeps an edit on the display: a knob's value, a button's name, a Shift value, VALUE's
+**The display's hold** (key 0, `diSP`) keeps an edit on the display: a knob's value, a button's name, a Shift value, VALUE's
 tenth. With `StAY` it stays until something else shows, and with seconds it stays that long from when it showed.
 Messages (`donE`, `PAnC`, `HoLd`) and menus go as ever. VALUE fine-adjusts a knob's value for as long as it shows: with
 `StAY` until something else shows (a button, a message, a loaded patch), and only then does it step the patches again.

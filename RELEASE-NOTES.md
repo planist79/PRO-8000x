@@ -4,6 +4,20 @@ PRO-8000x is a fork based on Klaine's original PRO-8000 v0.10.5. This file recor
 inherited engine and upstream feature history are documented in
 [Klaine's original release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
 
+## 0.12.3
+
+- **Live mod-route editing:** Hear source, destination, depth, Both and Via changes immediately while editing an
+  existing route. Press Arp Assign to accept, or Preset to cancel and restore the original sound. Changing layers,
+  loading a patch or modifying routes over MIDI also cancels the edit.
+- **System menu:** Key 6 selects tempo and beat LED, key 9 selects Variation scale, and key 0 selects display hold
+  and brightness.
+- **Settings menu:** Key 7 selects glide mode first and bend range on the next press.
+- **Submenus:** Repeat the corresponding number to cycle its options. Settings key 6 is the exception: repeated 6
+  selects the envelope and Arp Up-Dn selects its settings.
+- Update the manual, panel reference and web editor. Existing patch and preset formats are unchanged.
+- Firmware and panel behavior were tested in simulation; this release has **not** been tested on a physical synth.
+  Back up your patches before updating.
+
 ## 0.12.2
 
 - **Variation scale:** Add a system-wide 0-100% scale for fixed and random oscillator variation and optional linked

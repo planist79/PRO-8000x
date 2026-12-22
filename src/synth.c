@@ -283,8 +283,13 @@ static const uint8_t link_of_param[PARAM_COUNT] = {
 static uint8_t switch_override[SWITCH_COUNT], switch_value[SWITCH_COUNT], switch_at_load[SWITCH_COUNT];
 static int keytrack_setting = 2;
 static route_t routes[LAYERS][ROUTES];
+static uint32_t route_revision;
 static uint16_t route_both[LAYERS]; // bit r: routes[layer][r] plays on the other layer's voices too
 static uint16_t route_via[LAYERS][ROUTES]; // each route's Via (mod.h)
+static struct {
+    int active, layer, slot, target, both, via, fine;
+    route_t original, route;
+} route_preview;
 static int8_t route_fine[LAYERS][ROUTES];  // each route's tenths on its depth (mod.h)
 // A route turned to 0 stays in its slot, playing nothing, until it has rested there for ROUTE_HOLD_MS (synth_route_poll()):
 // bit r says it's on its way out, and route_zero_at when it reached 0 (0: the poll hasn't timed it yet).
@@ -778,6 +783,7 @@ int synth_set_route(int layer, mod_source_t source, mod_dest_t dest, int depth)
 {
     if (source == SRC_NONE || source >= SRC_COUNT || dest >= DEST_COUNT)
         return 0;
+    route_revision++;
     depth = depth < -99 ? -99 : depth > 99 ? 99 : depth;
     int found = 0, free_slot = -1, zero_slot = -1;
     for (int r = 0; r < ROUTES; r++) {
@@ -863,11 +869,77 @@ int synth_via_allowed(int via, int dest)
     return via >= 0 && dest >= 0 && dest < DEST_COUNT && via_allowed((unsigned)via, (unsigned)dest);
 }
 
+void synth_end_route_preview(void) { route_preview.active = 0; }
+
+void synth_preview_route(int layer, int slot, mod_source_t source, mod_dest_t dest, int tenths, int both, int via)
+{
+    route_preview.active = 0;
+    if (layer < 0 || layer >= LAYERS || slot < 0 || slot >= ROUTES || source <= SRC_NONE || source >= SRC_COUNT
+        || dest >= DEST_COUNT || !synth_via_allowed(via, dest))
+        return;
+    int target = slot;
+    for (int r = 0; r < ROUTES; r++)
+        if ((routes[layer][slot].source != source || routes[layer][slot].dest != dest)
+            && r != slot && routes[layer][r].source == source && routes[layer][r].dest == dest) {
+            target = r;
+            break;
+        }
+    int whole = (tenths + (tenths < 0 ? -5 : 5)) / 10;
+    if (!whole && tenths)
+        whole = tenths < 0 ? -1 : 1;
+    route_preview.layer = layer;
+    route_preview.slot = slot;
+    route_preview.target = target;
+    route_preview.original = routes[layer][slot];
+    route_preview.route = (route_t){(uint8_t)source, (uint8_t)dest, (int8_t)whole};
+    route_preview.fine = tenths - whole * 10;
+    route_preview.both = both;
+    route_preview.via = via == 100 ? 0 : via;
+    route_preview.active = 1;
+}
+
+static int preview_slot(int owner, int slot)
+{
+    if (!route_preview.active || owner != route_preview.layer)
+        return 0;
+    const route_t *original = &routes[route_preview.layer][route_preview.slot];
+    const route_t *target = &routes[route_preview.layer][route_preview.target];
+    return original->source == route_preview.original.source && original->dest == route_preview.original.dest
+        && (route_preview.target == route_preview.slot
+            || (target->source == route_preview.route.source && target->dest == route_preview.route.dest))
+        && (slot == route_preview.slot || slot == route_preview.target);
+}
+
+static const route_t *playing_route(int owner, int slot)
+{
+    static const route_t empty = {0};
+    if (preview_slot(owner, slot))
+        return slot == route_preview.target ? &route_preview.route : &empty;
+    return &routes[owner][slot];
+}
+
+static int playing_both(int owner, int slot)
+{
+    return preview_slot(owner, slot) ? slot == route_preview.target && route_preview.both
+                                    : (route_both[owner] >> slot & 1);
+}
+
+static int playing_via(int owner, int slot)
+{
+    return preview_slot(owner, slot) && slot == route_preview.target ? route_preview.via : route_via[owner][slot];
+}
+
+static int playing_fine(int owner, int slot)
+{
+    return preview_slot(owner, slot) && slot == route_preview.target ? route_preview.fine : route_fine[owner][slot];
+}
+
 static int move_route(int layer, mod_source_t source, mod_dest_t dest, mod_source_t to_source, mod_dest_t to_dest,
                       int depth, int allow_zero)
 {
     if (to_source == SRC_NONE || to_source >= SRC_COUNT || to_dest >= DEST_COUNT || (!depth && !allow_zero))
         return 0;
+    route_revision++;
     depth = depth < -99 ? -99 : depth > 99 ? 99 : depth;
     int from = -1, to = -1;
     for (int r = 0; r < ROUTES; r++) {
@@ -928,6 +1000,7 @@ int synth_set_route_via(int layer, mod_source_t source, mod_dest_t dest, int via
         return 0;
     for (int r = 0; r < ROUTES; r++)
         if (routes[layer][r].source == source && routes[layer][r].dest == dest && source != SRC_NONE) {
+            route_revision++;
             route_via[layer][r] = (uint16_t)(via == 100 ? 0 : via);
             return 1;
         }
@@ -955,9 +1028,10 @@ void synth_route_poll(uint32_t now)
 
 int synth_route_both(int layer) { return route_both[layer]; }
 
-void synth_set_route_both(int layer, int bits) { route_both[layer] = (uint16_t)bits; }
+void synth_set_route_both(int layer, int bits) { route_revision++; route_both[layer] = (uint16_t)bits; }
 
 const route_t *synth_routes(int layer) { return routes[layer]; }
+uint32_t synth_route_revision(void) { return route_revision; }
 
 int synth_dest_for_pot(int pot)
 {
@@ -1082,6 +1156,7 @@ void synth_hold_switch(int s)
 
 void synth_apply_patch(const patch_t *patch)
 {
+    route_revision++;
     synth_all_off();
     for (int l = 0; l < LAYERS; l++) {
         for (int i = 0; i < POT_COUNT; i++)
@@ -1540,9 +1615,9 @@ static int voicing_routed(int layer)
 {
     for (int n = 0; n < 2 * ROUTES; n++) {
         int owner = n < ROUTES ? layer : 1 - layer, r = n % ROUTES;
-        if (owner != layer && (one_layer() || !(route_both[owner] >> r & 1)))
+        if (owner != layer && (one_layer() || !playing_both(owner, r)))
             continue;
-        const route_t *x = &routes[owner][r];
+        const route_t *x = playing_route(owner, r);
         if (x->dest == DEST_CHORD_VOICING && x->depth && x->source != SRC_NONE)
             return 1;
     }
@@ -1882,6 +1957,7 @@ int synth_copy_lfo(int from, int to, int which)
     }
     if (needed > available)
         return 0;
+    route_revision++;
     for (int r = 0; r < ROUTES; r++) {
         int s = routes[to][r].source;
         if (s == source || s == uni) {
@@ -1924,6 +2000,7 @@ void synth_copy_layer(int from, int to)
 {
     if (from == to || from < 0 || from >= LAYERS || to < 0 || to >= LAYERS)
         return;
+    route_revision++;
     for (int i = 0; i < PARAM_COUNT; i++)
         if (per_layer[i])
             layer_param[to][i] = layer_param[from][i];
@@ -2252,9 +2329,9 @@ static int cc_out_routed(int layer)
         return 0;
     for (int n = 0; n < 2 * ROUTES; n++) {
         int owner = n < ROUTES ? layer : 1 - layer, r = n % ROUTES;
-        if (owner != layer && (one_layer() || !(route_both[owner] >> r & 1)))
+        if (owner != layer && (one_layer() || !playing_both(owner, r)))
             continue;
-        const route_t *x = &routes[owner][r];
+        const route_t *x = playing_route(owner, r);
         if ((x->dest == DEST_CC_OUT_A || x->dest == DEST_CC_OUT_B) && x->depth && x->source != SRC_NONE)
             return 1;
     }
@@ -2267,8 +2344,10 @@ int synth_cc_out(int which, float *value)
 {
     int d = which ? DEST_CC_OUT_B : DEST_CC_OUT_A, routed = 0;
     for (int l = 0; l < (one_layer() ? 1 : LAYERS); l++)
-        for (int r = 0; r < ROUTES; r++)
-            routed |= routes[l][r].dest == d && routes[l][r].depth && routes[l][r].source != SRC_NONE;
+        for (int r = 0; r < ROUTES; r++) {
+            const route_t *x = playing_route(l, r);
+            routed |= x->dest == d && x->depth && x->source != SRC_NONE;
+        }
     if (!routed)
         return 0;
     float v = last_mod[0][d] + (one_layer() ? 0 : last_mod[1][d]);
@@ -2934,20 +3013,21 @@ static void evaluate_routes(int layer, int voice, float *mod, int fast)
                 voices[voice].macro[k] = m < -1 ? -1 : m > 1 ? 1 : m;
             }
         for (int n = 0; n < 2 * ROUTES; n++) { // its own routes, then the other layer's both-layers ones
-            int owner = n < ROUTES ? layer : 1 - layer, r = n % ROUTES, both = route_both[owner] >> r & 1;
-            if (n == ROUTES && (one_layer() || !route_both[owner]))
+            int owner = n < ROUTES ? layer : 1 - layer, r = n % ROUTES, both = playing_both(owner, r);
+            if (n == ROUTES && (one_layer() || (!route_both[owner]
+                && !(route_preview.active && route_preview.layer == owner && route_preview.both))))
                 break;
             if (owner != layer && !both)
                 continue;
-            const route_t *x = &routes[owner][r];
-            unsigned via = route_via[owner][r];
+            const route_t *x = playing_route(owner, r);
+            unsigned via = playing_via(owner, r);
             if (x->source == SRC_NONE || x->dest >= DEST_COUNT || fast_route(x, via) != fast
                 || (!fast && (macro_source(x->source) || macro_source(via_source(via))) != phase)
                 || (both && !one_layer() && summed_wire(x->dest) && layer != newest_layer())
                 || (x->source == SRC_RELEASE_VELOCITY && voices[voice].gate)) // nothing until the key is up (#8)
                 continue;
             float value = route_source(voice, layer, owner, x->source, x->dest);
-            float depth = (float)(x->depth * 10 + route_fine[owner][r]) / 990.0f;
+            float depth = (float)(x->depth * 10 + playing_fine(owner, r)) / 990.0f;
             if ((x->dest == DEST_VCA || x->dest == DEST_VOLUME) && !bipolar(x->source)) {
                 value -= 1.0f;
                 if (x->source == SRC_FIXED) { // down by the depth
@@ -3205,13 +3285,13 @@ void synth_update(float dt)
         fast_routes[l] = uses_env34[l] = 0;
         for (int n = 0; n < 2 * ROUTES; n++) { // as evaluate_routes()
             int owner = n < ROUTES ? l : 1 - l, r = n % ROUTES;
-            if (owner != l && (one_layer() || !(route_both[owner] >> r & 1)))
+            if (owner != l && (one_layer() || !playing_both(owner, r)))
                 continue;
-            const route_t *x = &routes[owner][r];
+            const route_t *x = playing_route(owner, r);
             if (x->source == SRC_NONE || x->dest >= DEST_COUNT)
                 continue;
-            unsigned via = (unsigned)via_source(route_via[owner][r]);
-            fast_routes[l] |= fast_route(x, route_via[owner][r]);
+            unsigned via = (unsigned)via_source(playing_via(owner, r));
+            fast_routes[l] |= fast_route(x, playing_via(owner, r));
             uses_env34[l] |= x->source == SRC_ENV3 || x->source == SRC_ENV4 || via == SRC_ENV3 || via == SRC_ENV4;
         }
         float glide = synth_knob_glide_s(p[POT_GLIDE]); // the GLIDE knob's time value, s

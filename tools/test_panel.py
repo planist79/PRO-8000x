@@ -888,7 +888,7 @@ class TapTempo(PanelTest):
 
 
 class DisplayHold(PanelTest):
-    """How long an edit stays on the display (#61) and the beat LED (#53): the system menu's keys 9 and 0"""
+    """Display hold and the beat LED on system menu keys 0 and 6."""
 
     def knob(self):
         self.s.pot("RESONANCE", 0.3)
@@ -942,7 +942,7 @@ class DisplayHold(PanelTest):
 
     def test_the_system_menu_sets_both(self):
         self.s.long_press("SETTINGS")
-        self.s.press("9")
+        self.s.press("0")
         self.assertShows("diSP")
         self.s.ms(800)
         self.assertShows("Auto")
@@ -951,7 +951,7 @@ class DisplayHold(PanelTest):
         self.s.turn(1)
         self.assertShows("   2")
         self.assertEqual(self.s.settings()["display-hold"], 2)
-        self.s.press("0")
+        self.s.press("6", "6")
         self.assertShows("bEAt")
         self.s.ms(800)
         self.assertShows("on")
@@ -1346,6 +1346,23 @@ class SystemMenu(PanelTest):
         self.assertShows(" 131")
         self.assertEqual(self.s.settings()["bpm"], 131)
 
+    def test_tempo_and_beat_led_cycle_on_key_6(self):
+        self.open()
+        self.page("6", "tEnP")
+        self.s.press("6")
+        self.assertShows("bEAt")
+        self.s.ms(800)
+        self.s.turn(1)
+        self.assertShows("OFF")
+        self.assertEqual(self.s.settings()["beat-led"], 1)
+        self.s.press("6")
+        self.assertShows("tEnP")
+        self.s.ms(800)
+        self.assertShows(" 120")
+        self.s.ms(1100)
+        self.power_cycle()
+        self.assertEqual(self.s.settings()["beat-led"], 1)
+
     def test_the_init_patch(self):
         self.open()
         self.page("7", "InIt")
@@ -1367,21 +1384,23 @@ class SystemMenu(PanelTest):
         self.assertShows("nonE")
         self.assertEqual(self.s.settings()["init-patch"], 0)
 
-    def test_brightness_is_a_shared_setting_on_the_second_page_of_key_9(self):
+    def test_brightness_is_a_shared_setting_on_the_second_page_of_key_0(self):
         self.open()
-        self.page("9", "diSP")
-        self.s.press("9")
+        self.page("0", "diSP")
+        self.s.press("0")
         self.assertShows("dBrt")
         self.s.ms(800)
         self.assertShows("   9")
         self.s.turn(-1)
         self.assertShows("   8")
+        self.s.press("0")
+        self.assertShows("diSP")
         self.s.ms(1100)
 
         self.power_cycle()
         self.open()
-        self.s.press("9")
-        self.s.press("9")
+        self.s.press("0")
+        self.s.press("0")
         self.assertShows("dBrt")
         self.s.ms(800)
         self.assertShows("   8", "brightness survives restart; display and LEDs share the setting")
@@ -1389,11 +1408,9 @@ class SystemMenu(PanelTest):
     def test_variation_scale_is_system_wide_and_persists(self):
         self.assertEqual(self.s.settings()["variation-scale"], 50, "default scale")
         self.open()
-        self.page("9", "diSP")
+        self.page("9", "vArS")
         self.s.press("9")
-        self.assertShows("dBrt")
-        self.s.press("9")
-        self.assertShows("vArS")
+        self.assertShows("vArS", "key 9 has only variation scale")
         self.s.ms(800)
         self.assertShows("  50")
         self.s.turn(-1)
@@ -1403,8 +1420,6 @@ class SystemMenu(PanelTest):
 
         self.power_cycle()
         self.open()
-        self.s.press("9")
-        self.s.press("9")
         self.s.press("9")
         self.s.ms(800)
         self.assertShows("  49", "variation scale survives restart")
@@ -2048,7 +2063,7 @@ class KnobValues(PanelTest):
 
 class GlideModes(PanelTest):
     def set_glide_mode(self, mode):
-        self.s.press("SETTINGS", "0", "ARP_UP")
+        self.s.press("SETTINGS", "7")
         self.s.ms(750)
         current = 0 if self.s.shows() == "RATE" else 1
         if current != mode:
@@ -2840,7 +2855,7 @@ class SettingsMenu(PanelTest):
 
     def test_each_page_shows_its_name_then_its_value(self):
         for key, name, value in (("1", "SYnC", "FrEE"), ("2", "trIG", "FrEE"), ("3", "LAYr", "OFF"), ("4", "SPLt", "  60"), ("5", "trAC", "FULL"),
-                                 ("6", "En.A", "AdSr"), ("7", "bEnd", "   2"), ("8", "dEtU", "  14"), ("9", "UOIC", "POLY"), ("0", "drFt", "   0")):
+                                 ("6", "En.A", "AdSr"), ("7", "GLId", "rAtE"), ("8", "dEtU", "  14"), ("9", "UOIC", "POLY"), ("0", "drFt", "   0")):
             with self.subTest(key=key):
                 self.open(key)
                 self.assertShows(name)
@@ -3025,6 +3040,7 @@ class SettingsMenu(PanelTest):
 
     def test_value_doesnt_browse_patches_in_the_menu(self):
         self.open("7")
+        self.s.press("7")
         self.s.ms(700)
         self.s.turn(2)
         self.s.ms(100)
@@ -3070,7 +3086,7 @@ class SettingsMenu(PanelTest):
 
     def test_voices_per_layer(self):
         self.open("3")
-        self.s.press("ARP_UP")
+        self.s.press("3")
         self.assertShows("Lr.Uo")
         self.s.ms(700)
         self.assertShows("AUto")
@@ -3078,6 +3094,45 @@ class SettingsMenu(PanelTest):
         self.assertShows("1-7")
         self.s.turn(3)
         self.assertShows("4-4")
+        self.s.press("3")
+        self.assertShows("LAYr")
+        self.s.press("ARP_UP")
+        self.assertShows("LFO2", "Arp Up-Dn selects the LFO instead of changing the layer page")
+        self.s.press("3")
+        self.assertShows("Lr.Uo")
+
+    def test_glide_and_bend_cycle_on_key_7(self):
+        self.open("7")
+        self.assertShows("GLId")
+        self.s.ms(700)
+        self.s.turn(1)
+        self.assertShows("tInE")
+        self.s.press("7")
+        self.assertShows("bEnd")
+        self.s.ms(700)
+        self.s.turn(1)
+        self.assertShows("   3")
+        self.assertEqual(self.s.settings()["bend"], 3)
+        self.s.press("7")
+        self.assertShows("GLId")
+        self.s.ms(700)
+        self.assertShows("tInE")
+        self.s.press("0")
+        self.assertShows("drFt")
+        self.s.press("7")
+        self.assertShows("GLId", "entering key 7 starts on glide")
+
+    def test_shift_shortcut_resets_the_selected_subpage(self):
+        self.open("9")
+        for _ in range(7):
+            self.s.press("9")
+        self.assertShows("EN2O")
+        self.s.hold("SHIFT")
+        self.s.press("7")
+        self.s.let_go("SHIFT")
+        self.assertShows("rAtE")
+        self.s.press("7")
+        self.assertShows("bEnd")
 
     def test_envelope_page_cycles_the_envelopes(self):
         self.open("6")
@@ -3146,6 +3201,7 @@ class SettingsMenu(PanelTest):
 
     def test_rec_does_nothing_in_the_menu(self):
         self.open("7")
+        self.s.press("7")
         self.s.ms(700)
         self.s.press("REC")
         self.assertShows("   2")
@@ -3153,6 +3209,7 @@ class SettingsMenu(PanelTest):
 
     def test_a_setting_is_lost_without_a_save(self):
         self.open("7")
+        self.s.press("7")
         self.s.ms(700)
         self.s.turn(1)
         self.s.press("SETTINGS")
@@ -3164,6 +3221,7 @@ class SettingsMenu(PanelTest):
 
     def test_a_setting_is_kept_by_a_save(self):
         self.open("7")
+        self.s.press("7")
         self.s.ms(700)
         self.s.turn(1)
         self.s.press("SETTINGS")
@@ -4640,14 +4698,21 @@ class MidiOut(PanelTest):
         self.s.turn(1)
         self.assertShows("Out")
         self.assertEqual(self.socket()[0], 1)
-        self.s.press("ARP_UP")
+        self.s.press("8")
         self.assertShows("nOtE")
         self.s.ms(800)
         self.assertShows("OFF")
-        self.s.press("ARP_UP")
+        self.s.press("8")
         self.assertShows("CH.ou")
         self.s.ms(800)
         self.assertShows("FoL")
+        for name in ("CL.ou", "Pt.CC", "PC.ou", "dIn"):
+            self.s.press("8")
+            self.assertShows(name)
+        self.s.press("ARP_UP")
+        self.assertShows("LFO2")
+        self.s.press("8")
+        self.assertShows("nOtE", "Arp Up-Dn did not move the MIDI out page")
         self.s.press("SETTINGS")
 
 
@@ -5500,6 +5565,155 @@ class Browse(PanelTest):
         self.s.let_go("ASSIGN")
         self.assertShows("P  1")
 
+    def test_depth_is_audible_before_accept_and_cancel_restores_it(self):
+        self.s.param(0, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.ms(100)
+        voice = self.s.gated()[0]
+        before = self.s.cvs()[CV_FIL1 + voice]
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.turn(15, every=10)
+        self.s.ms(100)
+        self.assertGreater(self.s.cvs()[CV_FIL1 + voice], before + 100)
+        self.s.pot("NOISE", 1.0)
+        self.assertShows("  99")
+        self.s.ms(100)
+        preview = self.s.cvs()[CV_FIL1 + voice]
+        self.assertGreater(preview - before, 1000, "depth must change the sound while editing")
+        self.assertEqual(self.s.routes(), self.original_routes, "the stored route is still cancellable")
+        self.s.press("PRESET")
+        self.s.ms(100)
+        self.assertAlmostEqual(self.s.cvs()[CV_FIL1 + voice], before, delta=5)
+
+    def test_source_and_destination_are_audible_before_accept(self):
+        self.s.param(0, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.ms(100)
+        voice = self.s.gated()[0]
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        cutoff = self.s.cvs()[CV_FIL1 + voice]
+        pitch = self.s.cvs()[voice]
+        self.s.press("4")  # velocity -> release velocity, silent while held
+        self.s.ms(100)
+        self.assertLess(self.s.cvs()[CV_FIL1 + voice], cutoff - 1000)
+        self.s.press("4")  # velocity again
+        self.s.pot("PMOD_OSC_B", 0.0)  # pitch A
+        self.s.ms(100)
+        self.assertLess(self.s.cvs()[CV_FIL1 + voice], cutoff - 1000)
+        self.assertGreater(self.s.cvs()[voice], pitch + 1000)
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.s.press("ASSIGN")
+        self.s.ms(100)
+        self.assertGreater(self.s.cvs()[voice], pitch + 1000)
+        self.assertEqual(self.s.routes()[0][:2], (4, 0))
+
+    def test_live_via_and_both_are_cancelled(self):
+        self.s.param(0, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        voice = self.s.gated()[0]
+        before = self.s.cvs()[CV_FIL1 + voice]
+        self.s.hold("SHIFT")
+        self.s.press("1", "2")
+        self.s.let_go("SHIFT")
+        self.s.turn(-50, every=10)
+        self.s.ms(100)
+        self.assertLess(self.s.cvs()[CV_FIL1 + voice], before - 1000)
+        self.assertEqual(self.s.settings()["route-both 1 (0-7)"], 0)
+        self.s.press("PRESET")
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.assertEqual(self.s.settings()["route-both 1 (0-7)"], 0)
+
+    def test_changing_layer_cancels_the_preview(self):
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        self.s.press("SEQ2")
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.assertFalse(self.s.led("ARP_ASSIGN"))
+
+    def test_external_layer_patch_and_route_changes_cancel_editing(self):
+        for change in ("layer", "patch", "route"):
+            with self.subTest(change=change):
+                self.s.request(0x5D, 0, 127)
+                self.s.long_press("ASSIGN")
+                self.s.press("ASSIGN")
+                self.s.pot("NOISE", 1.0)
+                if change == "layer":
+                    self.s.request(0x7E, 1)
+                    self.s.request(0x7E, 0)
+                elif change == "patch":
+                    self.s.request(0x5C, 0, 127)
+                else:
+                    self.s.request(0x56, 0, 4, 3, 0, 99 + 30)
+                self.assertFalse(self.s.led("ARP_ASSIGN"))
+                expected = self.s.routes()
+                self.s.press("ASSIGN")
+                self.assertEqual(self.s.routes(), expected)
+                self.s.long_press("ASSIGN")
+
+    def test_both_preview_reaches_the_other_layer(self):
+        self.s.setting("layers", 2)
+        self.s.param(0, "cutoff", 8192)
+        self.s.param(1, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.ms(100)
+        voice = next(v for v in self.s.gated() if v >= 4)
+        before = self.s.cvs()[CV_FIL1 + voice]
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        self.s.hold("SHIFT")
+        self.s.press("1")
+        self.s.let_go("SHIFT")
+        self.s.ms(100)
+        self.assertGreater(self.s.cvs()[CV_FIL1 + voice], before + 1000)
+        self.s.press("PRESET")
+        self.s.ms(100)
+        self.assertAlmostEqual(self.s.cvs()[CV_FIL1 + voice], before, delta=5)
+
+    def test_collision_preview_matches_the_accepted_route(self):
+        self.s.param(0, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.ms(100)
+        voice = self.s.gated()[0]
+        before = self.s.cvs()[CV_FIL1 + voice]
+        self.s.long_press("ASSIGN")
+        self.s.turn(1)
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        self.s.pot("PMOD_OSC_B", 14.5 / 52)  # cutoff, already used by the first route
+        self.s.ms(100)
+        preview = self.s.cvs()[CV_FIL1 + voice]
+        self.assertGreater(preview, before + 1000)
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.s.press("ASSIGN")
+        self.s.ms(100)
+        self.assertAlmostEqual(self.s.cvs()[CV_FIL1 + voice], preview, delta=5)
+        self.assertEqual(self.s.routes(), [(4, 3, 99), self.original_routes[2]])
+
+    def test_zero_depth_preview_stays_silent_until_cancelled(self):
+        self.s.param(0, "cutoff", 8192)
+        self.s.note(60, velocity=100)
+        self.s.ms(100)
+        voice = self.s.gated()[0]
+        before = self.s.cvs()[CV_FIL1 + voice]
+        self.s.long_press("ASSIGN")
+        self.s.press("ASSIGN")
+        self.s.pot("NOISE", 1.0)
+        self.s.pot("NOISE", 0.5)
+        self.s.ms(6000)
+        self.assertLess(self.s.cvs()[CV_FIL1 + voice], before - 100)
+        self.assertEqual(self.s.routes(), self.original_routes)
+        self.s.press("PRESET")
+        self.s.ms(100)
+        self.assertAlmostEqual(self.s.cvs()[CV_FIL1 + voice], before, delta=5)
+
     def test_direct_knobs_edit_the_selected_route_without_changing_noise(self):
         noise = self.s.params()["noise"]
         self.s.hold("ASSIGN")
@@ -5863,7 +6077,7 @@ class MidiOnTheDisplay(PanelTest):
         self.assertShows("  77", "the latest value shows")
 
     def test_controllers_leave_a_menu_alone(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.cc(71, 64)
         self.s.ms(60)
@@ -5973,7 +6187,7 @@ class TwoThingsAtOnce(PanelTest):
     """Whatever arrives meanwhile, the display comes back to what the panel is doing."""
 
     def test_a_knob_in_the_menu_shows_its_value_then_the_page(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.pot("MASTER_VOL", 0.25)
         self.assertShows("  25")
@@ -6000,7 +6214,7 @@ class TwoThingsAtOnce(PanelTest):
         self.s.press("SEQ1")
 
     def test_a_program_change_in_the_menu_leaves_the_page_on_the_display(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.midi(0xC0, 3)
         self.s.ms(5)
@@ -6047,7 +6261,7 @@ class TwoThingsAtOnce(PanelTest):
         self.assertTrue(self.s.led("PRESET"))
 
     def test_preset_in_the_menu_leaves_the_page_on_the_display(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.press("PRESET")
         self.s.ms(1600)
@@ -6057,7 +6271,7 @@ class TwoThingsAtOnce(PanelTest):
         self.assertFalse(self.s.led("PRESET"))
 
     def test_perf_in_the_menu_does_nothing(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.press("PERF")
         self.assertShows("   2")
@@ -6087,7 +6301,7 @@ class TwoThingsAtOnce(PanelTest):
         self.s.press("PRESET")
 
     def test_tune_in_the_menu_comes_back_to_the_page(self):
-        self.s.press("SETTINGS", "7")
+        self.s.press("SETTINGS", "7", "7")
         self.s.ms(700)
         self.s.press("TUNE")
         self.s.ms(100)

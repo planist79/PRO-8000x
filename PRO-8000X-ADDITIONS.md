@@ -13,6 +13,9 @@ inherited firmware.
 
 ## What this fork adds
 
+- **0.12.3:** Reorganize the settings and system menus; repeated number presses select subpages except for the
+  envelope settings, which continue to use Arp Up-Dn. Mod-route edits are heard immediately and can still be cancelled.
+  See the [panel reference](PANEL-REFERENCE.md) for the new layout.
 - **0.11.0:** Round Robin voice allocation, VALUE editing of displayed switches, and fixes for display timing after
   VALUE edits and for LFO-shape display timing in Stay mode.
 - **0.11.1-0.11.4:** Fixed-time glide, direct editing of existing mod routes, panel/display refinements, cycling all
@@ -41,6 +44,8 @@ The [manual](MANUAL.md) explains operation of the combined firmware. The origina
 is called out separately in the [release notes](RELEASE-NOTES.md) and this guide.
 
 ## Preset compatibility: 0.10.5 and 0.12.2
+
+Version 0.12.3 does not change the patch or preset format, so the same compatibility notes apply.
 
 **Older JSON presets load in 0.12.2.** Settings not present in a 0.10.5 preset use their defaults in 0.12.2: Note
 Number center is MIDI 60, and filter/envelope variation is off. Variation scale is system-wide, not saved with a

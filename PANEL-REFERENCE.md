@@ -1,6 +1,6 @@
 # PRO-8000 / PRO-8000x panel and parameter reference
 
-Quick reference for the combined PRO-8000x 0.12.2 firmware. Klaine's original PRO-8000 supplies the underlying panel
+Quick reference for PRO-8000x 0.12.3. Klaine's original PRO-8000 supplies the underlying panel
 and engine; the entries below include this fork's additions. The [manual](MANUAL.md) explains the lineage.
 
 ## PRO-8000x additions
@@ -40,8 +40,8 @@ Use the [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/
 | Sync Source | Shift: hold while using another control, or double-press quickly to latch/unlatch. |
 | Sync Clock | Tap to set tempo; hold to restart the bar. Shift + Sync Clock changes the clock source. |
 | LFO Shape | Steps through the selected LFO's shapes: Triangle, Square, Ramp Up, Ramp Down, Sine, Sample & Hold, Drift, Steps and Noise. |
-| Arp Up-Dn | Selects LFO 1 or LFO 2. In some menu pages it advances a sub-page. |
-| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route. Shift + 1 toggles Both; Shift + 2 selects Via number, Via source or depth, with VALUE adjusting Via. Press Arp Assign to accept or Preset to cancel. |
+| Arp Up-Dn | Selects LFO 1 or LFO 2. On Settings key 6 it advances the envelope sub-page. |
+| Arp Assign | Short press opens MOD ASSIGN; hold browses existing routes. A short press while browsing edits the selected route, audibly previewing changes. Shift + 1 toggles Both; Shift + 2 selects Via number, Via source or depth, with VALUE adjusting Via. Press Arp Assign to accept or Preset to cancel. |
 | Seq 1 / Seq 2 | Select the layer being edited. Hold one while turning FREQ A or FREQ B to choose that oscillator's tuning mode. |
 | Preset | Switches between preset and manual-panel mode. |
 | Rec | Starts a patch save; press again to save to the selected slot. |
@@ -50,7 +50,7 @@ Use the [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/
 | Tune | Autotunes the oscillators and filters. |
 
 Knobs in pickup wait for the stored value before taking over. When the display is showing a knob value, VALUE
-fine-adjusts it in tenths; System menu page 9 controls how long edits remain visible.
+fine-adjusts it in tenths; System menu page 0 controls how long edits remain visible.
 
 ## Shift + knob shortcuts
 
@@ -108,14 +108,14 @@ open it copies the selected envelope. `FULL` means the LFO's routes would not fi
 |---|---|---|
 | 1 | LFO sync | Selected LFO: Free or Clock sync. |
 | 2 | LFO trigger | Free, First key, Every key, Per voice, One shot or One-shot per voice. Press 2 again for one-shot cycle count, 1-99. |
-| 3 | Layers | Off, Split, Stack, Channel, 8CH or MPE. Arp Up-Dn selects automatic or manual voice allocation between layers. |
+| 3 | Layers | Off, Split, Stack, Channel, 8CH or MPE. Press 3 again for automatic or manual voice allocation between layers. |
 | 4 | Split, scale and morph | Press 4 repeatedly for `SPLt`, per-layer Note Number center `n.Ct`, `SCAL`, `root`, morph target `norP` and source `n.Sr`. Play a key to select split, center or root. Changing morph source replaces the edit layer's Morph routes with one at depth 99. |
 | 5 | Keytrack | Off, Half or Full. |
 | 6 | Envelopes | Select Amp, Filter, Env 3 or Env 4. Set ADSR, DAHDSR or free/synced cycling; Arp Up-Dn accesses trigger, seconds/note timing, curve and cycle count. ATT/DEC become delay/hold controls in DAHDSR mode. |
-| 7 | Bend | Pitch-bend range, 1-12 semitones. |
+| 7 | Glide / Bend | Fixed Rate or Fixed Time glide; press 7 again for pitch-bend range, 1-12 semitones. |
 | 8 | Detune | Unison spread, 0-100 cents. |
 | 9 | Voice | Cycle voice mode (`UOIC`), stealing (`StAL`), `OvAr`, `OrAn`, note priority (`PrIo`), unison voices (`UnIS`), filter variation (`FL2O`) and envelope variation (`EN2O`). The last two are patch-wide and off by default; see the manual for their bounds. |
-| 0 | Drift | Per-voice Drift, 0-99. Arp Up-Dn switches to Glide mode: Fixed Rate or Fixed Time. |
+| 0 | Drift | Per-voice Drift, 0-99. |
 
 ## System menu
 
@@ -128,11 +128,11 @@ Hold Settings for about 0.6 seconds or press Shift + Settings. The Settings LED 
 | 3 | CC A | Controller number, 1-127. |
 | 4 | CC B | Controller number, 1-127. |
 | 5 | Clock source | MIDI, Internal or SYNC IN. |
-| 6 | Tempo | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. |
+| 6 | Tempo / Beat LED | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. Press 6 again to enable or disable the beat indicator. |
 | 7 | Init patch | Built-in sound or patch P1-P128, loaded by holding Perf. |
-| 8 | MIDI out | Arp Up-Dn steps through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
-| 9 | Display / brightness / variation | Repeated presses cycle `diSP` display hold (Auto, Stay, 2-20 seconds), `dBrt` shared display/LED brightness (0-9), and `vArS` system-wide variation scale (0-100%, default 50%), then return to `diSP`. |
-| 0 | Beat LED | Enable or disable the Sync Clock beat indicator. |
+| 8 | MIDI out | Repeated presses of 8 step through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
+| 9 | Variation scale | `vArS`: 0-100%, default 50%. |
+| 0 | Display / brightness | `diSP` display hold (Auto, Stay, 2-20 seconds); press 0 again for `dBrt` shared display/LED brightness (0-9). |
 
 The display and LEDs share the HT16K33 hardware brightness level and cannot be adjusted independently. System settings
 are saved automatically; patch settings must be saved with the patch. See [MANUAL.md](MANUAL.md)

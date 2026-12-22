@@ -260,8 +260,11 @@ int synth_set_route_via(int layer, mod_source_t source, mod_dest_t dest, int via
 int synth_move_route(int layer, mod_source_t source, mod_dest_t dest, mod_source_t to_source, mod_dest_t to_dest, int depth);
 // The panel's browse editor also moves a route at depth 0, keeping it pending in the new slot.
 int synth_reassign_route(int layer, mod_source_t source, mod_dest_t dest, mod_source_t to_source, mod_dest_t to_dest, int depth);
+void synth_preview_route(int layer, int slot, mod_source_t source, mod_dest_t dest, int tenths, int both, int via);
+void synth_end_route_preview(void);
 void synth_route_poll(uint32_t now);
 const route_t *synth_routes(int layer); // ROUTES entries; source SRC_NONE = unused
+uint32_t synth_route_revision(void);
 // Bit r: route r of this layer plays on the other layer's voices too, in the two-layer modes (0.9.3)
 int synth_route_both(int layer);
 void synth_set_route_both(int layer, int bits);

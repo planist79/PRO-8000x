@@ -662,18 +662,16 @@ static int save_patch(int n)
 // Key 6 sets one envelope of the edit layer (pressing 6 again moves to the next envelope): its mode (ADSR, DAHDSR,
 // cycling free or synced), and Arp Up-Dn steps on to its trigger (key down or key up), its timing (seconds, or note
 // values at the tempo), its curve, its count of cycles and the patch-wide time scale. While the page is open, the ATT and DEC knobs set the envelope's delay and hold (DAHDSR) instead of the
-// attack and decay. Arp Up-Dn on key 3 switches between the layer mode and how the two-layer modes share the voices
-// (layer 1 + layer 2, or automatic).
+// attack and decay. Other subpages are selected by pressing their number key again.
 enum { PAGE_LFO_SYNC, PAGE_LFO_TRIGGER, PAGE_LAYERS, PAGE_SPLIT, PAGE_KEYTRACK, PAGE_CYCLE, PAGE_BEND, PAGE_DETUNE,
        PAGE_VOICE, PAGE_DRIFT, PAGE_COUNT, // keys 1-9, then 0
-       // the system menu (hold Settings, or Shift + Settings; #2, #34): keys 1-8 (8 MIDI out, 0.10.0), 9 panel display,
-       // brightness and variation scale, 0 the Sync Clock LED's beat (#53)
+       // the system menu (hold Settings, or Shift + Settings): 6 tempo/beat, 9 variation, 0 display/brightness
        PAGE_SYS_CHANNEL = PAGE_COUNT, PAGE_SYS_PICKUP, PAGE_SYS_CC_A, PAGE_SYS_CC_B, PAGE_SYS_CLOCK, PAGE_SYS_TEMPO,
-       PAGE_SYS_INIT, PAGE_SYS_OUT, PAGE_SYS_HOLD, PAGE_SYS_BEAT, PAGE_ALL };
+       PAGE_SYS_INIT, PAGE_SYS_OUT, PAGE_SYS_VARIATION, PAGE_SYS_HOLD, PAGE_SYS_BEAT, PAGE_ALL };
 static int menu_system; // the menu open is the system menu: keys pick its pages, the Settings LED blinks
 static const char sys_page_names[PAGE_ALL - PAGE_COUNT][5] = {"CHnL", "P.UP", "CC.A", "CC.b", "CLoC", "tEnP", "InIt", "Out",
-                                                              "diSP", "bEAt"};
-// Key 8's pages (Arp Up-Dn steps them): MIDI out (0.10.0), each a host setting
+                                                              "vArS", "diSP", "bEAt"};
+// Key 8's pages (repeated 8 steps them): MIDI out (0.10.0), each a host setting
 enum { OUT_PAGES = 6 };
 #define SET_OUT_FIRST 96 // SET_MIDI_SOCKET; the enum further down asserts it
 #define SET_MIDI_SOCKET_ID SET_OUT_FIRST
@@ -691,7 +689,7 @@ static int sys_setting_get(int page);
 static void sys_setting_set(int page, int value);
 static void sys_show_setting(int page);
 
-static const char page_names[PAGE_COUNT][5] = {"SYnC", "trIG", "LAYr", "SPLt", "trAC", "", "bEnd", "dEtU", "UOIC",
+static const char page_names[PAGE_COUNT][5] = {"SYnC", "trIG", "LAYr", "SPLt", "trAC", "", "GLId", "dEtU", "UOIC",
                                                 "drFt"};
 // Page 6's values for an envelope, in Arp Up-Dn's order
 enum { ENV_PAGE_MODE, ENV_PAGE_TRIGGER, ENV_PAGE_TIME, ENV_PAGE_CURVE, ENV_PAGE_COUNT, ENV_PAGE_SCALE, ENV_PAGES };
@@ -699,7 +697,7 @@ static const char cycle_names[ENV_PAGES][4][6] = {{"En.A", "En.F", "En.3", "En.4
                                                   {"tI.A", "tI.F", "tI.3", "tI.4"}, {"CU.A", "CU.F", "CU.3", "CU.4"},
                                                   {"Cn.A", "Cn.F", "Cn.3", "Cn.4"}, {"SCAL", "SCAL", "SCAL", "SCAL"}};
 static int cycle_env;  // the envelope page 6 shows (amp, filter, Env 3, Env 4)
-static int alt_page;   // pages 3 and 6: the value Arp Up-Dn has chosen: the voice share; ENV_PAGE_*; page 2: its key, the one shot's cycles
+static int alt_page;   // subpage selected by the number key, or Arp Up-Dn for the envelope pages
 static const char source_names[SRC_COUNT][5];
 // Page 6's modes: ADSR, DAHDSR, then cycling (free, then each clock division)
 enum { ENV_MODE_CYCLE = 2, ENV_MODE_COUNT = ENV_MODE_CYCLE + 1 + LFO_DIVISIONS };
@@ -710,8 +708,6 @@ static const char *page_name(int page)
         return out_page_names[alt_page % OUT_PAGES];
     if (page == PAGE_SYS_HOLD && alt_page == 1)
         return "dBrt";
-    if (page == PAGE_SYS_HOLD && alt_page == 2)
-        return "vArS";
     if (page >= PAGE_COUNT)
         return sys_page_names[page - PAGE_COUNT];
     if (page == PAGE_VOICE && alt_page == 1)
@@ -742,8 +738,8 @@ static const char *page_name(int page)
         return cycle_names[alt_page][cycle_env];
     if (page == PAGE_LAYERS && alt_page)
         return "Lr.Uo";
-    if (page == PAGE_DRIFT && alt_page)
-        return "GLId";
+    if (page == PAGE_BEND && alt_page)
+        return "bEnd";
     if (synth_lfo_select() && page == PAGE_LFO_SYNC)
         return "SYn2";
     if (page == PAGE_LFO_TRIGGER && alt_page)
@@ -784,7 +780,7 @@ static int setting_count(int page)
                                            ENV_MODE_COUNT,
                                            12, 101,           // bend 1-12 semitones, detune 0-100 cents
                                            4, 100};           // the edit layer's voice mode, drift 0-99
-    if (page == PAGE_DRIFT && alt_page)
+    if (page == PAGE_BEND && !alt_page)
         return GLIDE_MODE_COUNT;
     if (page == PAGE_VOICE && alt_page == 1)
         return VOICE_STEAL_COUNT;
@@ -849,7 +845,7 @@ static int setting_get(int page)
     case PAGE_LFO_TRIGGER: return alt_page ? lfo_cycles[synth_lfo_select()] - 1 : (int)lfo_trigger[synth_lfo_select()];
     case PAGE_LAYERS: return alt_page ? synth_layer_voices() : (int)synth_layer_mode();
     case PAGE_KEYTRACK: return synth_keytrack();
-    case PAGE_BEND: return synth_bend_range() - 1;
+    case PAGE_BEND: return alt_page ? synth_bend_range() - 1 : synth_glide_mode();
     case PAGE_DETUNE: return synth_detune();
     case PAGE_SPLIT:
         if (alt_page == 1) return synth_note_center(synth_edit_layer());
@@ -872,7 +868,7 @@ static int setting_get(int page)
         if (alt_page >= 6)
             return synth_variation_flags() >> (alt_page - 6) & 1;
         return synth_voice_mode(synth_edit_layer()) & 3;
-    case PAGE_DRIFT: return alt_page ? synth_glide_mode() : synth_drift();
+    case PAGE_DRIFT: return synth_drift();
     case PAGE_CYCLE: {
         int layer = synth_env_edit_layer(cycle_env);
         if (alt_page == ENV_PAGE_TRIGGER)
@@ -912,7 +908,12 @@ static void setting_set(int page, int value)
             synth_set_layer_mode((layer_mode_t)value);
         break;
     case PAGE_KEYTRACK: synth_set_keytrack(value); break;
-    case PAGE_BEND: synth_set_bend_range(value + 1); break;
+    case PAGE_BEND:
+        if (alt_page)
+            synth_set_bend_range(value + 1);
+        else
+            synth_set_glide_mode((glide_mode_t)value);
+        break;
     case PAGE_DETUNE: synth_set_detune(value); break;
     case PAGE_SPLIT:
         if (alt_page == 1)
@@ -960,12 +961,7 @@ static void setting_set(int page, int value)
         synth_set_voice_mode(layer, (synth_voice_mode(layer) & ~3) | value);
         break;
     }
-    case PAGE_DRIFT:
-        if (alt_page)
-            synth_set_glide_mode((glide_mode_t)value);
-        else
-            synth_set_drift(value);
-        break;
+    case PAGE_DRIFT: synth_set_drift(value); break;
     case PAGE_CYCLE: {
         int layer = synth_env_edit_layer(cycle_env), bit = 1 << cycle_env;
         if (alt_page == ENV_PAGE_TRIGGER) {
@@ -1050,11 +1046,11 @@ static void show_setting(int page)
         display_text(source ? source_names[source] : "nonE");
     } else if (page == PAGE_SPLIT)
         display_number(setting_get(page));
-    else if (page == PAGE_BEND)
+    else if (page == PAGE_BEND && alt_page)
         display_number(synth_bend_range());
     else if (page == PAGE_DETUNE)
         display_number(synth_detune());
-    else if (page == PAGE_DRIFT && alt_page) {
+    else if (page == PAGE_BEND) {
         static const char modes[GLIDE_MODE_COUNT][5] = {"rAtE", "tInE"};
         display_text(modes[setting_get(page)]);
     } else if (page == PAGE_DRIFT)
@@ -1121,7 +1117,8 @@ static void step_lfo_shape(int step)
 // With no routes to browse, a hold starts MOD ASSIGN as a press does (it used to show nonE and leave, which read as the button not working).
 static int assigning, assign_source, assign_dest = DEST_NONE, assign_steps, browse_editing;
 static int assign_edit_original_source, assign_edit_original_dest, assign_edit_tenths, assign_edit_field;
-static int assign_edit_both, assign_edit_via;
+static int assign_edit_both, assign_edit_via, assign_edit_layer, assign_edit_slot;
+static uint32_t assign_edit_revision;
 static int assign_confirmed; // the destination is settled (touched, or taken with Arp Assign): VALUE sets the depth
 static int assign_source_taken; // the source is settled; until then VALUE scrolls the sources
 // The knob that picked the source (-1 none) and when it last moved: a knob that stands for a source and a
@@ -1279,6 +1276,7 @@ static void browse_show(void)
 
 static void assign_end(void)
 {
+    synth_end_route_preview();
     assigning = 0;
     browsing = 0;
     browse_editing = 0;
@@ -1287,6 +1285,17 @@ static void assign_end(void)
     display_until = 0;
     show_value_at = 0;
     idle_display(); // the patch number again, not the last route text
+}
+
+static void assign_edit_preview(void)
+{
+    const route_t *r = &synth_routes(assign_edit_layer)[assign_edit_slot];
+    if (r->source != assign_edit_original_source || r->dest != assign_edit_original_dest) {
+        synth_end_route_preview();
+        return;
+    }
+    synth_preview_route(assign_edit_layer, assign_edit_slot, (mod_source_t)assign_source, (mod_dest_t)assign_dest,
+                        assign_edit_tenths, assign_edit_both, assign_edit_via);
 }
 
 static void assign_begin(int source, int dest)
@@ -1314,7 +1323,7 @@ static void assign_begin(int source, int dest)
 
 static void assign_edit_finish(void)
 {
-    int layer = synth_edit_layer();
+    int layer = assign_edit_layer;
     if (!synth_via_allowed(assign_edit_via, assign_dest)) {
         display_text("no");
         display_until = ms_ticks + 800;
@@ -1340,6 +1349,7 @@ static void assign_edit_finish(void)
             synth_set_route_via(layer, (mod_source_t)assign_source, (mod_dest_t)assign_dest, assign_edit_via);
             break;
         }
+    synth_end_route_preview();
     assigning = 0;
     browsing = 1;
     browse_editing = 0;
@@ -1371,6 +1381,7 @@ static void assign_edit_route(int source, int dest)
     assign_source_taken = 1;
     assign_confirmed = 1;
     assign_edit_field = source != old_source ? 0 : 1;
+    assign_edit_preview();
     assign_steps = 0;
     display_text(source != old_source ? source_names[source] : dest_names[dest]);
     show_value_at = 0;
@@ -1381,6 +1392,7 @@ static void assign_edit_depth(int depth)
 {
     assign_edit_tenths = depth * 10;
     assign_edit_field = 2;
+    assign_edit_preview();
     show_depth(assign_edit_tenths);
     show_value_at = 0;
     display_until = 0;
@@ -1454,6 +1466,9 @@ static void assign_short_press(void)
         const route_t *r = &synth_routes(synth_edit_layer())[slots[browse_index < n ? browse_index : n - 1]];
         assign_begin(r->source, r->dest);
         browse_editing = 1;
+        assign_edit_layer = synth_edit_layer();
+        assign_edit_revision = synth_route_revision();
+        assign_edit_slot = slots[browse_index < n ? browse_index : n - 1];
         assign_edit_original_source = r->source;
         assign_edit_original_dest = r->dest;
         assign_edit_tenths = synth_route_tenths(synth_edit_layer(), (mod_source_t)r->source, (mod_dest_t)r->dest);
@@ -1508,6 +1523,7 @@ static int assign_event(control_kind_t kind, int index, int32_t value)
                 } while (!synth_via_allowed(VIA_SOURCE + source, assign_dest));
                 assign_edit_via = VIA_SOURCE + source;
             }
+            assign_edit_preview();
             show_edit_via();
             show_value_at = 0;
             display_until = 0;
@@ -2058,7 +2074,8 @@ static int sys_setting_count(int page)
     case PAGE_SYS_CC_A: case PAGE_SYS_CC_B: return 127; // controllers 1-127
     case PAGE_SYS_CLOCK: return 3;
     case PAGE_SYS_TEMPO: return 271; // 30-300 BPM
-    case PAGE_SYS_HOLD: return !alt_page ? 21 : alt_page == 1 ? 10 : 101; // display hold, brightness, variation scale
+    case PAGE_SYS_HOLD: return alt_page ? 10 : 21;
+    case PAGE_SYS_VARIATION: return 101;
     case PAGE_SYS_BEAT: return 2;
     case PAGE_SYS_OUT: {
         static const uint8_t counts[OUT_PAGES] = {3, 3, 17, 2, 2, 2};
@@ -2083,8 +2100,8 @@ static int sys_setting_get(int page)
         return (bpm < 30 ? 30 : bpm > 300 ? 300 : bpm) - 30;
     }
     case PAGE_SYS_OUT: return host_setting_get(out_page_setting());
-    case PAGE_SYS_HOLD: return !alt_page ? store_midi_out(STORE_DISPLAY_HOLD)
-                                : alt_page == 1 ? store_panel_brightness() : store_variation_scale();
+    case PAGE_SYS_HOLD: return alt_page ? store_panel_brightness() : store_midi_out(STORE_DISPLAY_HOLD);
+    case PAGE_SYS_VARIATION: return store_variation_scale();
     case PAGE_SYS_BEAT: return !(store_midi_out(STORE_PANEL_FLAGS) & 1); // on: it blinks
     default: return store_init_patch();
     }
@@ -2106,12 +2123,13 @@ static void sys_setting_set(int page, int value)
         if (alt_page == 1) {
             store_set_panel_brightness(value);
             panel_set_brightness((uint8_t)((value * 15 + 4) / 9));
-        } else if (alt_page == 2) {
-            store_set_variation_scale(value);
-            synth_set_variation_scale(value);
         } else {
             store_set_midi_out(STORE_DISPLAY_HOLD, value);
         }
+        break;
+    case PAGE_SYS_VARIATION:
+        store_set_variation_scale(value);
+        synth_set_variation_scale(value);
         break;
     case PAGE_SYS_BEAT: {
         int flags = store_midi_out(STORE_PANEL_FLAGS);
@@ -2132,7 +2150,7 @@ static void sys_show_setting(int page)
         display_text(v ? "on" : "OFF");
     else if (page == PAGE_SYS_HOLD && !alt_page && v < 2)
         display_text(v ? "StAY" : "Auto");
-    else if (page == PAGE_SYS_HOLD)
+    else if (page == PAGE_SYS_HOLD || page == PAGE_SYS_VARIATION)
         display_number(v);
     else if (page == PAGE_SYS_CLOCK)
         display_text(clocks[v]);
@@ -2760,6 +2778,7 @@ static void control_event(control_kind_t kind, int index, int32_t value)
             else
                 show_edit_via();
         }
+        assign_edit_preview();
         assign_steps = 0;
         show_value_at = 0;
         display_until = 0;
@@ -2879,6 +2898,9 @@ static void control_event(control_kind_t kind, int index, int32_t value)
                 menu_open = 1;
                 menu_system = 0;
                 menu_page = index - BUTTON_1;
+                alt_page = 0;
+                if (menu_page == PAGE_CYCLE)
+                    cycle_env = synth_env_select() ? synth_env_select() + 1 : 0;
                 display_led(LED_SETTINGS, 1);
                 display_until = 0;
                 idle_display();
@@ -3002,13 +3024,8 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         encoder_patch_steps = 0; // in preset mode too: the knob's value is on the display, not a patch
         return;
     }
-    if (kind == CONTROL_BUTTON && index == BUTTON_ARP_UP && value && menu_open
-        && (menu_page == PAGE_CYCLE || menu_page == PAGE_LAYERS || menu_page == PAGE_SYS_OUT
-            || menu_page == PAGE_DRIFT)) {
-        // the envelope page: its mode, trigger, timing, curve, count; the layer page: the mode or the voice share;
-        // key 0: Drift or the patch's glide mode; MIDI out's: socket, notes, channel, clock, knob CCs, program changes
-        alt_page = menu_page == PAGE_CYCLE ? (alt_page + 1) % ENV_PAGES : menu_page == PAGE_SYS_OUT ? (alt_page + 1) % OUT_PAGES
-                 : !alt_page;
+    if (kind == CONTROL_BUTTON && index == BUTTON_ARP_UP && value && menu_open && menu_page == PAGE_CYCLE) {
+        alt_page = (alt_page + 1) % ENV_PAGES;
         display_text(page_name(menu_page));
         display_until = 0;
         show_value_at = ms_ticks + 700;
@@ -3088,6 +3105,8 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         }
     }
     if (kind == CONTROL_BUTTON && (index == BUTTON_SEQ1 || index == BUTTON_SEQ2) && value) {
+        if (browse_editing && synth_edit_layer() != (index == BUTTON_SEQ2))
+            assign_end();
         synth_set_edit_layer(index == BUTTON_SEQ2);
         show_edit_layer();
         display_text(index == BUTTON_SEQ2 ? "L  2" : "L  1");
@@ -3160,16 +3179,19 @@ static void control_event(control_kind_t kind, int index, int32_t value)
     }
     if (kind == CONTROL_BUTTON && index <= BUTTON_9 && value && menu_open) {
         int page = index == BUTTON_0 ? PAGE_DRIFT : index - BUTTON_1; // key 1 = first page, key 0 = the tenth
-        if (menu_system) // the system menu's keys 1-9, then 0
+        if (menu_system) { // the system menu's keys 1-9, then 0
             page = PAGE_COUNT + (index == BUTTON_0 ? 9 : index - BUTTON_1);
+            if (page == PAGE_SYS_TEMPO && menu_page == PAGE_SYS_TEMPO)
+                page = PAGE_SYS_BEAT;
+        }
         if (page < 0)
             ;
         else if (page != menu_page)
             alt_page = 0;
-        else if (page == PAGE_LFO_TRIGGER) // its key again: the mode or the one shot's cycles (Arp Up-Dn picks the LFO here)
+        else if (page == PAGE_LFO_TRIGGER || page == PAGE_LAYERS || page == PAGE_BEND || page == PAGE_SYS_HOLD)
             alt_page = !alt_page;
-        else if (page == PAGE_SYS_HOLD)
-            alt_page = (alt_page + 1) % 3;
+        else if (page == PAGE_SYS_OUT)
+            alt_page = (alt_page + 1) % OUT_PAGES;
         else if (page == PAGE_SPLIT)
             alt_page = (alt_page + 1) % 6;
         else if (page == PAGE_VOICE)
@@ -4785,6 +4807,8 @@ int main(void)
     for (;;) {
         IWDG_KR = IWDG_KR_REFRESH;
         handle_midi();
+        if (browse_editing && (synth_edit_layer() != assign_edit_layer || synth_route_revision() != assign_edit_revision))
+            assign_end();
         midiout_poll(ms_ticks);
         midi_out_tick(ms_ticks);
 
@@ -4799,6 +4823,8 @@ int main(void)
         }
         uint32_t tc = DWT_CYCCNT;
         controls_poll(now, control_event);
+        if (browse_editing && (synth_edit_layer() != assign_edit_layer || synth_route_revision() != assign_edit_revision))
+            assign_end();
         cycles_controls = DWT_CYCCNT - tc;
         typed_check(now);
         if (tune_requested) {

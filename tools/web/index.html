@@ -495,7 +495,7 @@
         <tr><td><kbd>Arp Up-Dn</kbd></td><td>LFO knobs, Shape button and LFO routing edit LFO 1 or LFO 2 (LED lit = LFO 2) <code class="lcd">LFO1</code> <code class="lcd">LFO2</code></td></tr>
         <tr><td><kbd>Arp Assign</kbd></td><td>Mod assign: the mod matrix (LED blinks: slowly for the source, fast once it's taken) <code class="lcd">SrC</code></td></tr>
         <tr><td><kbd>LFO Shape</kbd></td><td>Next shape at every press; for 2 s after, <kbd>VALUE</kbd> steps both ways (until a knob or another button shows on the display)</td></tr>
-        <tr><td><kbd>VALUE</kbd> after a knob</td><td>While a knob's value shows (1.5 s, or as long as System key 9 keeps it), a click cycle moves it a tenth <code class="lcd">53.4</code> (Free tuning a tenth of a semitone, a stepped knob a step); the knob then waits until turned, and a save keeps it. Not in a menu, a save or MOD ASSIGN. Held Shift + <kbd>VALUE</kbd> still steps ten patches; a latched Shift leaves <kbd>VALUE</kbd> to the value (latch it while a value shows, or adjust Env 3 / 4 from the ADSR knobs)</td></tr>
+        <tr><td><kbd>VALUE</kbd> after a knob</td><td>While a knob's value shows (1.5 s, or as long as the System display-hold setting keeps it), a click cycle moves it a tenth <code class="lcd">53.4</code> (Free tuning a tenth of a semitone, a stepped knob a step); the knob then waits until turned, and a save keeps it. Not in a menu, a save or MOD ASSIGN. In 0.12.2 and later, Shift also leaves VALUE to the displayed value and does not skip ten patches.</td></tr>
         <tr><td>Keyboard-tracking switch</td><td>Keyboard tracking, as printed (a loaded patch's value holds until it moves)</td></tr>
         <tr data-needs="chord"><td><kbd>Unison</kbd></td><td><code class="lcd">Un.on</code> / <code class="lcd">Un.oF</code>. Turned on with 2 or more keys held: they're the patch's chord <code class="lcd">CHrd</code>, and every key plays it (in place of the unison stack); with one key or none, plain unison and no chord. The pedal pressed over 2 or more keys in Unison takes a new chord too. Saved with the patch; Unison off keeps it</td></tr>
         <tr><td>Waveform, Sync, PMOD, LFO routing buttons</td><td>As printed; each press shows what now sounds: an oscillator's waves in fixed places, saw, tri, square <code class="lcd">A.St_</code> <code class="lcd">b.oFF</code>, the others <code class="lcd">SY.on</code> <code class="lcd">PA.oF</code> <code class="lcd">PF.on</code> <code class="lcd">Fr.on</code></td></tr>
@@ -504,7 +504,7 @@
         <tr><td><kbd>Preset</kbd></td><td>Preset mode (a patch loaded) ↔ manual mode (the whole panel live; the display shows <code class="lcd">PAnL</code>)</td></tr>
         <tr><td><kbd>Rec</kbd></td><td>Save: it blinks, pick a slot, <kbd>Rec</kbd> again <code class="lcd">donE</code></td></tr>
         <tr><td><kbd>Perf</kbd></td><td>Hold (0.6 s): the init sound (one saw, filter open, velocity → VCA 70 and → cutoff 20)<span data-needs="initPatch">, or your init patch <code class="lcd">InIt.</code>; a tap only says <code class="lcd">HoLd</code></span></td></tr>
-        <tr><td><kbd>Settings</kbd></td><td>The settings menu <code class="lcd">SEt</code> (keys 0-9 below)<span data-needs="initPatch">. Held, or Shift + Settings: the system menu <code class="lcd">SYS</code> (LED blinking): 1 <code class="lcd">CHnL</code>, 2 <code class="lcd">P.UP</code>, 3 <code class="lcd">CC.A</code>, 4 <code class="lcd">CC.b</code>, 5 <code class="lcd">CLoC</code>, 6 <code class="lcd">tEnP</code>, 7 <code class="lcd">InIt</code> (your init patch)<span data-needs="midiOut">, 8 <code class="lcd">dIn</code> MIDI out (Arp Up-Dn: <code class="lcd">nOtE</code> <code class="lcd">CH.ou</code> <code class="lcd">CL.ou</code> <code class="lcd">Pt.CC</code> <code class="lcd">PC.ou</code>)</span><span data-needs="displayHold">, 9 <code class="lcd">diSP</code> how long an edit stays on the display, 0 <code class="lcd">bEAt</code> the beat LED</span>; Shift + <kbd>VALUE</kbd> moves ten</span></td></tr>
+        <tr><td><kbd>Settings</kbd></td><td>The settings menu <code class="lcd">SEt</code> (keys 0-9 below)<span data-needs="initPatch">. Held, or Shift + Settings: system menu <code class="lcd">SYS</code> (LED blinking). In 0.12.3: 1 <code class="lcd">CHnL</code>, 2 <code class="lcd">P.UP</code>, 3 <code class="lcd">CC.A</code>, 4 <code class="lcd">CC.b</code>, 5 <code class="lcd">CLoC</code>, 6 <code class="lcd">tEnP</code> / <code class="lcd">bEAt</code>, 7 <code class="lcd">InIt</code>, 8 MIDI out, 9 <code class="lcd">vArS</code>, 0 <code class="lcd">diSP</code> / <code class="lcd">dBrt</code>. Repeat the number for subpages; Shift + <kbd>VALUE</kbd> moves ten on long pages. In 0.12.2 and earlier, display hold is on 9, beat LED on 0, and MIDI out subpages use Arp Up-Dn.</span></td></tr>
         <tr><td><kbd>Tune</kbd></td><td>Autotune, about 25 s, silent <code class="lcd">tUnE</code></td></tr>
       </table>
     </section>
@@ -532,7 +532,7 @@
       <h3>Layers</h3>
       <ol>
         <li><kbd>Settings</kbd> <kbd>3</kbd> <code class="lcd">LAYr</code>, <kbd>VALUE</kbd>: <code class="lcd">OFF</code> <code class="lcd">SPLt</code> <code class="lcd">StAC</code> <code class="lcd">CHAn</code> (MIDI channel 2 = layer 2) <code class="lcd">8CH</code> (a voice per channel 1-8) <code class="lcd">nPE</code> (MPE: channel 1 master, 2-9 a voice each).</li>
-        <li>Voices per layer: on that page <kbd>Arp Up-Dn</kbd> <code class="lcd">Lr.Uo</code>, <kbd>VALUE</kbd>: <code class="lcd">AUto</code> (4 + 4, 7 + 1 with one layer mono) or <code class="lcd">1-7</code> … <code class="lcd">7-1</code> (layer 1 - layer 2).</li>
+        <li>Voices per layer: on that page press <kbd>3</kbd> again (<kbd>Arp Up-Dn</kbd> in 0.12.2 and earlier) for <code class="lcd">Lr.Uo</code>, <kbd>VALUE</kbd>: <code class="lcd">AUto</code> (4 + 4, 7 + 1 with one layer mono) or <code class="lcd">1-7</code> … <code class="lcd">7-1</code> (layer 1 - layer 2).</li>
         <li>Split point: <kbd>Settings</kbd> <kbd>4</kbd>, then <kbd>VALUE</kbd> or play the note.</li>
         <li><kbd>Seq 1</kbd> / <kbd>Seq 2</kbd> choose the layer you edit.</li>
       </ol>
@@ -579,7 +579,7 @@
         <li>the source: a number key, a touch of an LFO or ADSR knob, or scroll with <kbd>VALUE</kbd> and press <kbd>Arp Assign</kbd></li>
         <li>the destination: touch its knob (ADSR knobs = envelope stages) or an LFO routing button, or scroll (names only) and press <kbd>Arp Assign</kbd></li>
         <li><kbd>VALUE</kbd>: depth −99…99 (5 s at 0 removes it, sooner back keeps it; <code class="lcd">FULL</code> = 16 in use, none at 0)</li>
-        <li><kbd>Arp Assign</kbd> to finish; hold to browse routes, <kbd>VALUE</kbd> to select and press to edit. While editing, <kbd>Shift</kbd> + <kbd>1</kbd> toggles Both; <kbd>Shift</kbd> + <kbd>2</kbd> cycles Via number, source and depth; VALUE changes the Via. Press Arp Assign to accept, Preset to cancel, or hold to leave. With no routes, a hold starts at <code class="lcd">SrC</code>.</li>
+        <li><kbd>Arp Assign</kbd> to finish; hold to browse routes, <kbd>VALUE</kbd> to select and press to edit. In 0.12.3 and later, edits are heard immediately. While editing, <kbd>Shift</kbd> + <kbd>1</kbd> toggles Both; <kbd>Shift</kbd> + <kbd>2</kbd> cycles Via number, source and depth; VALUE changes the Via. Press Arp Assign to accept, Preset to cancel, or hold to leave without accepting. In 0.12.3 and later, changing layer, loading a patch or changing routes from MIDI also cancels the edit. With no routes, a hold starts at <code class="lcd">SrC</code>.</li>
       </ol>
       <div class="ct-pair">
         <table class="ct">
@@ -616,11 +616,11 @@
       <table class="ct">
         <tr><td><kbd>1</kbd></td><td><code class="lcd">SYnC</code> LFO sync</td></tr>
         <tr><td><kbd>2</kbd></td><td><code class="lcd">trIG</code> LFO retrigger<span data-needs="lfoOneShot"> (<kbd>2</kbd> again: <code class="lcd">Cn.1</code> a one shot's cycles)</span></td></tr>
-        <tr><td><kbd>3</kbd></td><td><code class="lcd">LAYr</code> layer mode (<kbd>Arp Up-Dn</kbd>: <code class="lcd">Lr.Uo</code> voices per layer)</td></tr>
+        <tr><td><kbd>3</kbd></td><td><code class="lcd">LAYr</code> layer mode (3 again: <code class="lcd">Lr.Uo</code> voices per layer; 0.12.2 and earlier: Arp Up-Dn)</td></tr>
         <tr><td><kbd>4</kbd></td><td><code class="lcd">SPLt</code> split note; press again for <code class="lcd">n.Ct</code> Note Number center, <code class="lcd">SCAL</code>, <code class="lcd">root</code>, <code class="lcd">norP</code> morph target and <code class="lcd">n.Sr</code> morph source. Play a note to set split, center or root. Changing morph source replaces the edit layer's Morph routes with one at depth 99.</td></tr>
         <tr><td><kbd>5</kbd></td><td><code class="lcd">trAC</code> keytracking</td></tr>
         <tr><td><kbd>6</kbd></td><td><code class="lcd">En.x</code> envelope mode (<kbd>Arp Up-Dn</kbd>: <code class="lcd">tr.x</code> trigger, <code class="lcd">tI.x</code> timing, <code class="lcd">CU.x</code> curve, <code class="lcd">Cn.x</code> cycles; ATT / DEC: delay / hold)</td></tr>
-        <tr><td><kbd>7</kbd></td><td><code class="lcd">bEnd</code> bend range, 1-12 st</td></tr>
+        <tr><td><kbd>7</kbd></td><td><code class="lcd">GLId</code> glide mode; 7 again: <code class="lcd">bEnd</code> bend range, 1-12 st. In 0.12.2 and earlier, 7 is bend and glide is on 0 / Arp Up-Dn.</td></tr>
         <tr><td><kbd>8</kbd></td><td><code class="lcd">dEtU</code> unison detune, 0-100 ct</td></tr>
         <tr><td><kbd>9</kbd></td><td><code class="lcd">UOIC</code> voice mode; press again for <code class="lcd">StAL</code> voice stealing, <code class="lcd">OvAr</code>, <code class="lcd">OrAn</code>, <code class="lcd">PrIo</code> note priority, <code class="lcd">UnIS</code> unison voices, <code class="lcd">FL2O</code> filter and <code class="lcd">EN2O</code> envelope variation</td></tr>
         <tr><td>Copy a group</td><td>On Settings <kbd>1</kbd> or <kbd>2</kbd>, <kbd>Shift</kbd> + <kbd>Seq 1</kbd> / <kbd>Seq 2</kbd> copies the selected LFO from the edit layer to that layer. On Settings <kbd>6</kbd>, the same gesture copies the selected envelope. <code class="lcd">FULL</code> means the LFO routes do not fit; nothing was copied.</td></tr>
@@ -823,15 +823,15 @@
       messages through with the synth's between them. Clock out sends the internal or SYNC IN clock; following MIDI
       clock it passes the clock on to the other port. Knob moves go out on the knob's CC once it holds its value (none
       in pickup). CC A / B out are mod destinations: the routes' sum as a CC. System-wide, stored a second after a
-      change; on the synth: the system menu's key 8 (<code class="lcd">dIn</code>), Arp Up-Dn for its pages.</p>
+      change; on the synth: the system menu's key 8 (<code class="lcd">dIn</code>), repeat 8 for its pages (0.12.2 and earlier: Arp Up-Dn).</p>
     <div class="row" id="midi-out-row"></div>
   </section>
   <section data-needs="displayHold">
     <h2>Panel</h2>
     <p class="hint">How long a knob's or a button's value stays on the display before the patch number comes back: as
       ever (a second or so), until something else shows, or 2-20 seconds. And whether the Sync Clock LED blinks on the
-      beat. System-wide, stored a second after a change; on the synth: the system menu's keys 9 (<code class="lcd">diSP</code>)
-      and 0 (<code class="lcd">bEAt</code>).</p>
+      beat. System-wide, stored a second after a change; on the synth: system key 0 (<code class="lcd">diSP</code>) and
+      key 6 twice (<code class="lcd">bEAt</code>). In 0.12.2 and earlier, these are on keys 9 and 0 respectively.</p>
     <div class="row" id="panel-row"></div>
   </section>
   <section data-needs="variationScale">
@@ -839,7 +839,7 @@
     <p class="hint">A system-wide multiplier for fixed and per-note random oscillator variation, and the optional linked
       filter and envelope variation. At 50% (the default), all variation offsets are halved; at 0% they are off, and
       at 100% the patch's OvAr / OrAn amounts have their full range. This setting is not stored in a patch. On the
-      synth: hold Settings, press 9 twice to <code class="lcd">vArS</code>; the value is stored after a second.</p>
+      synth: hold Settings, press 9 for <code class="lcd">vArS</code> (in 0.12.2, press 9 three times); the value is stored after a second.</p>
     <div class="row" id="variation-scale-row"></div>
   </section>
   <section data-needs="ccMap">
@@ -3450,7 +3450,7 @@ function buildPanel() {
         () => settings && settings.layers, v => setSetting(SET_ID.layers, v)),
       settingSelect("Voices", ["Automatic: 4 + 4, or 7 + 1 with one layer mono", ...[1, 2, 3, 4, 5, 6, 7].map(n => `${n} + ${8 - n}`)],
         () => settings && settings.layerVoices, v => setSetting(SET_ID.layerVoices, v),
-        "how the two-layer modes (split, stack, by channel) share the 8 voices: layer 1 + layer 2; on the synth Settings 3, then Arp Up-Dn"),
+        "how the two-layer modes share the 8 voices: layer 1 + layer 2; on the synth Settings 3, then 3 again (0.12.2 and earlier: Arp Up-Dn)"),
       oscTuneRow(settingSelect("Oscillator A tuning", ["Semitones", "Octave", "Free", "Fixed"],
           () => settings && settings[`oscTune${paramsLayer + 1}A`],
           v => setSetting(SET_ID[`oscTune${paramsLayer + 1}A`], v),
