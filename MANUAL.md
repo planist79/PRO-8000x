@@ -8,6 +8,9 @@ maintained in this repository.
 
 This manual covers the combined firmware in PRO-8000x 0.12.1. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
+For a concise fork-only feature list and compatibility notes, see [PRO-8000x additions](PRO-8000X-ADDITIONS.md).
+The original-engine guides on the website retain their Klaine attribution; this manual integrates operation of the
+combined firmware.
 The original firmware is independent of Behringer and Music Tribe. The project exists in part because Music Tribe,
 Behringer's parent company, published [PRO800-Firmware-Packer](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer):
 the main-board [schematic](https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer/blob/main/Schematics/PRO800_Main_Schematics.pdf),
@@ -1251,12 +1254,12 @@ or computer, too: the tables are what was measured where it was. One synth read 
 
 ## The web page
 
-Open https://klaine.github.io/pro-8000/editor/ in **Chrome or Edge**, or start it from the repository with
+Open the [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/) in **Chrome or Edge**, or start it from the repository with
 `scripts/web.sh` and open http://localhost:8800. It needs WebMIDI with SysEx, which Safari and the desktop app's built-in
 browser don't offer. Click Connect; from then on the page connects by itself whenever it opens, on the tab you left, and
 again about 3 s after a PRO 800 comes back (a power cycle, a replug, after an install). It stays off a synth in its
 bootloader or on stock and says so; while an installer runs in another tab it lets go and comes back afterwards. The
-header links the two guides (How it works, Sound design), and the PRO·800 logo the site's home page, all in the same
+header links the inherited-firmware guides and the PRO-8000x additions guide, and the PRO·800 logo the fork's home page, all in the same
 browser tab: coming back reconnects and restores the routing.
 
 The page works with any firmware from the 0.9.0 release on, and shows what the connected firmware has: with an
@@ -1301,7 +1304,7 @@ too.
 
 ## Updating, recovery and going back to stock
 
-**The easy way is the [installer page](https://klaine.github.io/pro-8000/editor/install.html)** (Chrome or Edge on a
+**The easy way is the [PRO-8000x installer page](https://planist79.github.io/PRO-8000x/editor/install.html)** (Chrome or Edge on a
 computer). It sees what the synth is running and walks through the rest, asking you to hold 0 and 7 only if it has to:
 
 - **Install PRO-8000x:** flashes the current release, and if you want, initialises the patch memory and installs the
@@ -1367,7 +1370,7 @@ read PRO-8000x's patches, and the step 2 tools only work while PRO-8000x is runn
 route 2 in step 3. On that synth the SynthTribe route (route 1) has failed every time on a Mac but worked on Windows,
 so read its note first.
 
-**1. Save your PRO-8000x sounds (optional).** Open the [web editor](https://klaine.github.io/pro-8000/editor/) in Chrome
+**1. Save your PRO-8000x sounds (optional).** Open the [web editor](https://planist79.github.io/PRO-8000x/editor/) in Chrome
 or Edge, go to the Patches tab and click **Back up everything**. Only PRO-8000x can read this file, so it is useful only
 if you come back to PRO-8000x later: **Restore everything** on the same tab writes it back.
 

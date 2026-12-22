@@ -3,7 +3,7 @@
 #   scripts/pages.sh          # build/pages/, then update the local pages branch
 #   scripts/pages.sh --push   # also push it to origin
 #
-# The site is docs/ (three guides, style and script inlined by docs/build.py) plus the WebMIDI editor and installer
+# The site is docs/ (four guides, style and script inlined by docs/build.py) plus the WebMIDI editor and installer
 # from tools/web/ as editor/, with the firmware the installer flashes (build/, from scripts/build.sh) next to them, and v/
 # (PRO-8000 V in a browser, from the pro-8000-vst repository) carried over from the branch. The branch is written with git plumbing, so the working tree and the current branch are
 # left alone; it holds one commit with no history, replaced only when the site changes, which is why the push is

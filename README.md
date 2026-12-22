@@ -6,6 +6,13 @@ this repository are listed separately below. See [Klaine's original repository](
 
 <img width="480" height="83" alt="image" src="https://github.com/user-attachments/assets/d592778e-285e-4bd4-bfe0-153fd5096faa" />
 
+## Use PRO-8000x online
+
+- [PRO-8000x website and documentation](https://planist79.github.io/PRO-8000x/)
+- [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/) — Chrome or Edge, connected over USB.
+- [PRO-8000x installer](https://planist79.github.io/PRO-8000x/editor/install.html) — install the firmware and presets, or prepare to return to stock.
+- [PRO-8000x additions and preset compatibility](https://planist79.github.io/PRO-8000x/pro-8000x.html)
+
 Features added in PRO-8000x
 
 - Round Robin voice allocation 
@@ -53,7 +60,10 @@ chip's memory layout, and the packer that turns a firmware image into an update 
 - [The installer](https://klaine.github.io/pro-8000/editor/install.html): flashes the firmware, sets up the patch memory
   and goes back to stock, from the same browsers.
 
-The user manual is [MANUAL.md](MANUAL.md).
+The [PRO-8000x user manual](MANUAL.md) combines the operating instructions needed for the current firmware. The original
+architecture and sound-design guides below remain attributed to Klaine; the fork's changes are collected in the
+[PRO-8000x additions and compatibility guide](PRO-8000X-ADDITIONS.md) and
+[release notes](RELEASE-NOTES.md).
 
 **Features inherited from Klaine's PRO-8000 v0.10.5**
 
@@ -134,9 +144,9 @@ shortcuts and button combinations.
 
 ## How it works
 
-The [technical guide](https://klaine.github.io/pro-8000/how-it-works.html) describes the inherited PRO-8000 firmware
-architecture. The details below explain the combined firmware; fork-only behavior is listed above and in the release
-notes.
+The [technical guide](https://planist79.github.io/PRO-8000x/how-it-works.html) describes the inherited PRO-8000
+firmware architecture. The details below explain the combined firmware; fork-only behavior is listed above and in the
+release notes.
 
 ### A digital brain for analog voices
 
@@ -385,7 +395,7 @@ MIDI tool. `scripts/web.sh` serves the editor at http://localhost:8800 (Chrome o
 
 ## Install
 
-The [installer page](https://klaine.github.io/pro-8000/editor/install.html) (Chrome or Edge) flashes the current
+The [PRO-8000x installer page](https://planist79.github.io/PRO-8000x/editor/install.html) (Chrome or Edge) flashes the current
 release, initialises the patch memory and installs the preset bank if you want, and goes back to stock 1.4.6 from a
 file you provide. From the command line:
 

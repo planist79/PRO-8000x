@@ -7,7 +7,7 @@ out = pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 css = (src / "style.css").read_text(encoding="utf-8")
 js = (src / "common.js").read_text(encoding="utf-8")
-for page in ["index.html", "how-it-works.html", "sound-design.html"]:
+for page in ["index.html", "how-it-works.html", "sound-design.html", "pro-8000x.html"]:
     p = src / page
     if not p.exists():
         continue

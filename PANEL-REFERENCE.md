@@ -15,6 +15,9 @@ and engine; the entries below include this fork's additions. The [manual](MANUAL
   Both/Via route editing, individual LFO/envelope copying, scale, morph, note priority and unison voices.
 
 See [release notes](RELEASE-NOTES.md) for the version-by-version history.
+Use the [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/) or
+[browser installer](https://planist79.github.io/PRO-8000x/editor/install.html). The
+[additions and compatibility guide](PRO-8000X-ADDITIONS.md) distinguishes fork behavior from Klaine's original firmware.
 
 ## Combined panel controls
 

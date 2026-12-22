@@ -24,7 +24,9 @@
   <nav>
     <a href="how-it-works.html" aria-current="page">How it works</a>
     <a href="sound-design.html">Sound design</a>
+    <a href="pro-8000x.html">PRO-8000x additions</a>
     <a href="editor/">Editor</a>
+    <a href="editor/install.html">Installer</a>
     <a href="https://github.com/klaine/pro-8000">Klaine's source</a>
     <a href="https://github.com/planist79/PRO-8000x">PRO-8000x fork</a>
   </nav>
@@ -34,7 +36,7 @@
 <div class="hero">
   <div class="kicker">Klaine's PRO-8000 v0.10.5 foundation · PRO-8000x 0.12.1</div>
   <h1>How the original firmware works</h1>
-  <p class="lede">This guide describes the architecture first developed by Klaine for the PRO-800: it reads the panel and MIDI, calculates control voltages, and steers eight analog voices. PRO-8000x inherits that design; fork-only additions are listed in the <a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">release notes</a>.</p>
+  <p class="lede">This guide describes the architecture first developed by Klaine for the PRO-800: it reads the panel and MIDI, calculates control voltages, and steers eight analog voices. PRO-8000x inherits that design; fork-only additions are explained in the <a href="pro-8000x.html">PRO-8000x guide</a> and listed in the <a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">release notes</a>.</p>
   <p class="note-sm">Built on what Music Tribe, Behringer's parent company, published in <a href="https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer">PRO800-Firmware-Packer</a>: the main-board <a href="https://github.com/MusicTribeOpenSource/PRO800-Firmware-Packer/blob/main/Schematics/PRO800_Main_Schematics.pdf">schematic</a> and the packer that turns a firmware into an update the synth's bootloader accepts.</p>
   <p class="note-sm risk"><b>Wildly experimental:</b> use it at your own risk, with no liability if it harms your hardware. <a href="index.html#experimental">The disclaimer</a></p>
   <div class="meta"><span class="chip">STM32F446 · 168 MHz</span><span class="chip">Original C firmware by Klaine</span><span class="chip">No operating system</span><span class="chip">Inherited analog-control architecture</span></div>
@@ -749,7 +751,7 @@
 
 <footer class="site">
   Original PRO-8000 by Klaine · PRO-8000x fork documentation for 0.12.1 · <a href="https://github.com/klaine/pro-8000">Original source</a> · <a href="https://github.com/planist79/PRO-8000x">Fork source</a> ·
-  <a href="index.html">Home</a><a href="sound-design.html">Sound design →</a>
+  <a href="index.html">Home</a><a href="sound-design.html">Sound design →</a><a href="pro-8000x.html">PRO-8000x additions →</a>
   <br>Wildly experimental and unofficial: use it at your own risk, with no warranty and no liability if it harms your hardware. Not affiliated with Behringer or Music Tribe.
 </footer>
 

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO-8000x additions and compatibility</title>
+<meta name="description" content="Fork-specific PRO-8000x features, attribution and preset compatibility with Klaine's original PRO-8000 v0.10.5.">
+<!--STYLE-->
+<!--COMMON-->
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">PRO<b>·</b>8000</span><span class="sub">Klaine · PRO-8000x fork</span></a>
+  <nav>
+    <a href="how-it-works.html">How it works</a>
+    <a href="sound-design.html">Sound design</a>
+    <a href="pro-8000x.html" aria-current="page">PRO-8000x additions</a>
+    <a href="editor/">Editor</a>
+    <a href="editor/install.html">Installer</a>
+  </nav>
+  <button class="theme-btn" type="button" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+
+<div class="hero">
+  <div class="kicker">Fork guide · PRO-8000x 0.12.1</div>
+  <h1>What PRO-8000x adds</h1>
+  <p class="lede">PRO-8000x builds on Klaine's original PRO-8000 v0.10.5. The engine and the features already in that
+  upstream release are Klaine's work; this page covers the additions and changes made in this fork.</p>
+  <div class="meta"><span class="chip">Upstream base: Klaine v0.10.5</span><span class="chip">Fork release: 0.12.1</span><span class="chip"><a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">Full release history</a></span></div>
+</div>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#lineage">Lineage and reading guide</a></li>
+    <li><a href="#features">Fork additions</a></li>
+    <li><a href="#editor">Editor and installer</a></li>
+    <li><a href="#compatibility">Preset compatibility</a></li>
+  </ol>
+</nav>
+
+<article>
+<section id="lineage">
+  <span class="sec-num">01</span>
+  <h2>Lineage and reading guide</h2>
+  <div class="prose">
+    <p class="lead-in">Klaine's original PRO-8000 firmware, released as v0.10.5, is the foundation of this fork.
+    Its two-layer engine, LFOs, envelopes, mod matrix, sequencer, autotune, patch system and original browser editor
+    are inherited work.</p>
+    <p>The <a href="how-it-works.html">How it works</a> and <a href="sound-design.html">Sound design</a> guides explain
+    that original foundation, with attribution and fork additions identified separately. This page focuses on the
+    PRO-8000x changes. The <a href="https://github.com/klaine/pro-8000/releases/tag/v0.10.5">upstream v0.10.5 release</a>
+    documents Klaine's baseline.</p>
+    <p>The <a href="https://github.com/planist79/PRO-8000x/blob/main/MANUAL.md">combined manual</a> and
+    <a href="https://github.com/planist79/PRO-8000x/blob/main/PANEL-REFERENCE.md">panel reference</a> integrate
+    instructions for using the whole 0.12.1 firmware; fork-specific controls are labelled there.</p>
+  </div>
+</section>
+
+<section id="features">
+  <span class="sec-num">02</span>
+  <h2>Fork additions through 0.12.1</h2>
+  <div class="prose">
+    <ul>
+      <li><b>0.11.0:</b> Round Robin voice allocation, VALUE editing for displayed switches, and display timing fixes.</li>
+      <li><b>0.11.1-0.11.4:</b> Fixed-time glide, direct mod-route editing, panel refinements, full waveform-combination
+      cycling and patch-stored envelope time scaling.</li>
+      <li><b>0.11.5-0.11.8:</b> Patch-stored oscillator variation (<code>OvAr</code>), panel/editor/NRPN controls,
+      shared 10-step display/LED brightness and shorter route-number display. <code>OvAr</code> reaches up to ±20 cents.</li>
+      <li><b>0.11.9:</b> Patch-stored random per-note oscillator offsets (<code>OrAn</code>), up to ±4 cents.</li>
+      <li><b>0.12.0:</b> Patch-stored voice-stealing policies per layer: Standard, First, Last, Highest, Lowest,
+      Softest and Loudest.</li>
+      <li><b>0.12.1:</b> Per-layer Note Number center; optional linked filter and envelope variation; and panel access
+      to scale, root, morph, note priority, unison voice count, route Both/Via editing and individual LFO/envelope
+      copying.</li>
+    </ul>
+    <p>The Note Number center defaults to MIDI 60 and is used by Note Number routes and Via. Filter variation
+    (<code>FL2O</code>) adds up to ±20 cents fixed per-voice cutoff movement and ±4 cents of independent random
+    movement per held note. Envelope variation (<code>EN2O</code>) adds up to ±5% fixed per-voice timing variation
+    and ±1% random variation per note to seconds-based stages on all four envelopes; sustain and tempo-synced times
+    are not changed. Both switches are off by default and stored with the patch.</p>
+    <p>For exact ranges and controls, use the <a href="https://github.com/planist79/PRO-8000x/blob/main/RELEASE-NOTES.md">release notes</a>
+    and <a href="https://github.com/planist79/PRO-8000x/blob/main/MANUAL.md">manual</a>.</p>
+  </div>
+</section>
+
+<section id="editor">
+  <span class="sec-num">03</span>
+  <h2>Use the fork's editor and installer</h2>
+  <div class="prose">
+    <p>The editor and installer are included in this repository and built for PRO-8000x. They are forked and extended
+    from the original project, rather than a second unmodified copy. The editor includes controls and sound-JSON
+    handling for the 0.12.1 additions.</p>
+    <ul>
+      <li><a href="editor/">Open the PRO-8000x WebMIDI editor</a> to edit sounds, routes and patches. Use Chrome or
+      Edge with the synth connected over USB.</li>
+      <li><a href="editor/install.html">Open the PRO-8000x installer</a> to install firmware and the preset bank, or
+      prepare to return to stock. The installer will only change the synth after you choose and confirm the actions.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="compatibility">
+  <span class="sec-num">04</span>
+  <h2>Preset compatibility: 0.10.5 ↔ 0.12.1</h2>
+  <div class="prose">
+    <ul>
+      <li><b>0.10.5 JSON presets into 0.12.1:</b> compatible. Missing Note Number centers default to MIDI 60;
+      filter and envelope variation default off. New features are not inferred for old presets.</li>
+      <li><b>0.12.1 JSON into 0.10.5:</b> older firmware cannot use fork-only settings. The current editor checks
+      capabilities and warns when unsupported settings or route features are skipped.</li>
+      <li><b>Patch records:</b> both versions use the same format-2, 768-byte records and checksum location. The bytes
+      that hold the new fields were reserved in 0.10.5, so it can load a 0.12.1 record but ignores those additions.
+      0.12.1 loads older records with defaults.</li>
+      <li><b>Downgrading and saving:</b> if 0.10.5 saves a newer patch, it writes its reserved bytes as zero. This
+      loses the fork-only settings in that saved patch. Back up patches before downgrading.</li>
+    </ul>
+    <p>This applies to Klaine's PRO-8000 firmware, not the Behringer stock firmware's patch-memory format. See the
+    <a href="https://github.com/planist79/PRO-8000x/blob/main/PRO-8000X-ADDITIONS.md">full compatibility notes</a>
+    and <a href="https://github.com/planist79/PRO-8000x/blob/main/presets/README.md">preset format guide</a>.</p>
+  </div>
+</section>
+</article>
+</div>
+
+<footer class="site">
+  Klaine's original PRO-8000 v0.10.5 · PRO-8000x additions, 0.12.1 ·
+  <a href="https://github.com/klaine/pro-8000">Original source</a> ·
+  <a href="https://github.com/planist79/PRO-8000x">Fork source</a> ·
+  <a href="index.html">Home</a> · <a href="how-it-works.html">How it works</a> · <a href="sound-design.html">Sound design</a>
+  <br>Wildly experimental and unofficial. Not affiliated with Behringer or Music Tribe.
+</footer>
+</body>
+</html>
