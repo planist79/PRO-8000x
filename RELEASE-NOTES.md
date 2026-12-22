@@ -4,6 +4,20 @@ PRO-8000x is a fork based on Klaine's original PRO-8000 v0.10.5. This file recor
 inherited engine and upstream feature history are documented in
 [Klaine's original release](https://github.com/klaine/pro-8000/releases/tag/v0.10.5).
 
+## 0.12.2
+
+- **Variation scale:** Add a system-wide 0-100% scale for fixed and random oscillator variation and optional linked
+  filter/envelope variation. The default is 50%; existing patch amounts and options are unchanged. Set it in Settings
+  key 9, the web editor, or either MIDI tool.
+- **VALUE fine adjustment:** Extend VALUE fine adjustment to every Shift+knob secondary, including system settings,
+  macro offsets and velocity routes. Route depths adjust by tenths. A displayed value remains editable while Shift is
+  held or latched.
+- **Safer patch browsing:** VALUE browses patches only when the patch number or its dotted preview is displayed; other
+  screens reserve VALUE for their displayed value or ignore it. Remove Shift's fixed ten-patch skip.
+- Update the manual, panel reference, editor, MIDI tools and simulator tests.
+- Firmware and panel behavior were tested in simulation; this release has **not** been tested on a physical synth.
+  Back up your patches before updating.
+
 ## 0.12.1
 
 - **Note Number center:** Set a patch-stored MIDI note center independently for each layer (Settings key 4,

@@ -6,7 +6,7 @@ maintained in this repository.
 
 <img width="864" height="1152" alt="image" src="https://github.com/user-attachments/assets/2b7e75fc-c523-4211-a332-bc1c1861bd70" />
 
-This manual covers the combined firmware in PRO-8000x 0.12.1. The original engine and features from Klaine's
+This manual covers the combined firmware in PRO-8000x 0.12.2. The original engine and features from Klaine's
 PRO-8000 are inherited; the fork additions are identified below and detailed in the [release notes](RELEASE-NOTES.md).
 For a concise fork-only feature list and compatibility notes, see [PRO-8000x additions](PRO-8000X-ADDITIONS.md).
 The original-engine guides on the website retain their Klaine attribution; this manual integrates operation of the
@@ -60,7 +60,7 @@ The stock sequencer and arpeggiator are gone; their buttons do other jobs now.
 | Sync Source | **Shift**: hold it, or press it twice quickly to latch it (LED on; twice again to release). |
 | Sync Clock | The clock: tap the tempo (its LED blinks on the beat of whichever clock is in use, unless turned off in the system menu), hold it to restart the bar, Shift + press to cycle the clock source. Right after a tap, while `tAP` or the tempo shows, VALUE sets the tempo a BPM at a time (Shift: ten). |
 | LFO Shape button | Steps to the next shape at every press: `trI`, `PULS`, `SA.UP`, `SA.dn`, `SInE`, `S-H`, `drFt`, `StEP`, `nOIS`. |
-| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), or the displayed switch value. For a waveform switch it cycles the eight combinations listed above; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. |
+| VALUE knob | Changes the setting on the display: patch number, menu value, mod depth, the shape just after pressing LFO Shape, the tempo just after a tap on Sync Clock, a knob's value while it shows (a tenth at a time, see Fine adjustment), a Shift secondary while its value shows, or the displayed switch value. For a waveform switch it cycles the eight combinations listed above; other switches toggle on/off, and keyboard tracking cycles OFF, HALF and FULL. LFO Shape keeps its separate shape-stepping behavior. In preset mode, VALUE browses patches only while the patch number or its dotted preview is displayed; other screens reserve VALUE for their displayed value or ignore it. |
 | Seq 1 / Seq 2 | Choose the layer the knobs edit (LED); hold one while turning FREQ A or B to change that oscillator's tuning mode. |
 | Arp Up-Dn | Choose LFO 1 or LFO 2 for the LFO knobs, the shape button and the LFO routing buttons (LED lit = LFO 2). |
 | Arp Assign | Short press: MOD ASSIGN. Hold to browse existing routes; VALUE selects one. Short press edits that route with PMOD FIL ENV selecting the source, PMOD OSC B the destination, and NOISE the depth (bottom −99, centre 0, top +99). Shift + 1 toggles Both; Shift + 2 cycles Via number, Via source and depth, with VALUE changing the selected Via. Changes are staged until a short press accepts; PRESET cancels, and hold exits. |
@@ -114,10 +114,10 @@ while you turn. A knob in Free tuning moves a tenth of a semitone; a stepped one
 LFO FREQ, an envelope time in note values) a step; a value in other units (Hz, times, semitones) the same tenth of a
 0-99 unit (1/990 of the knob's travel), so its text may not change at every click. It works on the value the display
 shows, the stored one if the knob is waiting with a dot, and on the edit layer. The knob then waits until you turn it. A
-save keeps the tenth. In preset mode this takes VALUE from the patches while the value shows; holding Shift + VALUE
-still steps ten patches. A latched Shift leaves VALUE to the value: latch it while a value shows and keep adjusting
-that, or latch it and adjust Env 3 / 4 from the ADSR knobs. Not in a menu, a save or MOD ASSIGN, and not for M VOL (it
-isn't stored). The display goes back to whole numbers when you next touch the knob.
+save keeps the tenth. In preset mode this takes VALUE from the patches while the value shows. Holding or latching Shift
+does not override a displayed knob, Shift secondary, or switch value. To browse patches, wait until the patch number is
+displayed; Shift no longer skips ten patches (rapid-turn acceleration still applies). Not in a menu, a save or MOD
+ASSIGN, and not for M VOL (it isn't stored). The display goes back to whole numbers when you next touch the knob.
 
 While a switch value is displayed, VALUE toggles that individual on/off switch; keyboard tracking cycles OFF, HALF,
 FULL and back to OFF. The displayed value stays adjustable for the same display window as a knob value (including
@@ -430,7 +430,9 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
   slowly at random, so stacked notes and unison breathe like an old poly.
 - **Oscillator variation** (`OvAr`; Shift + FREQ A, Settings key 9 cycle, or the web page; per patch, 0-99): adds a fixed,
   repeatable pitch offset to each voice's two oscillators, up to 20 cents either way. Zero leaves the autotuned pitches
-  unchanged; unlike Drift, the offsets do not wander. It is linear: each table value at 99 is multiplied by `OvAr / 99`.
+  unchanged; unlike Drift, the offsets do not wander. It is linear: each table value at 99 is multiplied by `OvAr / 99`
+  and by the system-wide Variation scale (0-100%, default 50%). The tables below show their full-scale values at 100%;
+  at the default 50%, the maximum fixed offset is ±10 cents.
   The profile is deliberately designed to average to zero across the eight voices; these are design values, not measurements
   from a stock synth. Values are cents, rounded to one decimal place.
 
@@ -456,16 +458,20 @@ sent while no host listened (the Start at power-up among it) is sent later: hold
 
 - **Oscillator random** (`OrAn`; Shift + FREQ B, Settings key 9 cycle, or the web page; per patch, 0-99): at note-on,
   independently samples a bounded random pitch offset for each voice and oscillator, then holds both offsets for the note.
-  At 99 each offset is within ±4 cents; the range scales linearly (`4 × OrAn / 99` cents). Zero adds no offset and
-  preserves the sound. Mod destinations `OvAr` and `OrAn` change their respective 0-99 amounts; `OvAr` acts continuously,
-  while `OrAn` uses the modulated amount when the note starts.
+  At 99 and 100% Variation scale each offset is within ±4 cents; the range scales linearly (`4 × OrAn / 99 × scale`
+  cents, where scale is the system setting divided by 100). At the default 50%, the maximum is ±2 cents. Zero adds no
+  offset and preserves the sound. Mod destinations `OvAr` and `OrAn` change their respective 0-99 amounts; `OvAr` acts
+  continuously, while `OrAn` uses the modulated amount when the note starts.
 - **Linked filter and envelope variation** (`FL2O` / `EN2O`, Settings key 9 cycle; patch-wide, off by default):
   each independently follows `OvAr` and `OrAn`. `FL2O` applies oscillator A's fixed voice profile to filter cutoff,
-  at most ±20 cents, plus an independent note-held random offset up to ±4 cents. `EN2O` varies the time of every
-  envelope's seconds-based stages, including delay and hold: oscillator A's profile scaled to ±5%, plus an independent
-  note-held random offset up to ±1%. Sustain levels and tempo-synced timings are unchanged. `OvAr` changes the fixed
-  component continuously; `OrAn` is sampled at note-on. Enable them on the panel, in the editor, or with
-  `pro800 set filter-variation|env-variation on|off`. They are saved in the patch and JSON sound.
+  at most ±20 cents, plus an independent note-held random offset up to ±4 cents, both at 100% Variation scale.
+  `EN2O` varies the time of every envelope's seconds-based stages, including delay and hold: oscillator A's profile
+  scaled to ±5%, plus an independent note-held random offset up to ±1%, both at 100%. The system-wide Variation scale
+  multiplies both fixed and random components for oscillators and these linked destinations; at its default 50%, all
+  offsets are halved. Sustain levels and tempo-synced timings are unchanged. `OvAr` changes the fixed component
+  continuously; `OrAn` is sampled at note-on. Enable them on the panel, in the editor, or with
+  `pro800 set filter-variation|env-variation on|off`. They are saved in the patch and JSON sound; Variation scale is
+  system-wide and is not.
 - **Glide mode** (Settings key 0, Arp Up-Dn to `GLId`; saved per patch): `rAtE` keeps the existing glide response;
   `tInE` completes each glide in the GLIDE knob's selected time, independent of the pitch interval.
 - **Scale** (Settings key 4 cycle or web page: scale and root): the pitch of each voice, with its common pitch modulation (LFO → Freq, LFO
@@ -1111,7 +1117,9 @@ While Shift is on, the knobs don't edit their printed parameters but a secondary
 then the value. Drift, the LFO's delay and fade, unison detune and the macro offsets go where the knob points, and
 pick up as a loaded patch's knobs do: the value shows with a dot, and stays, until the knob is turned onto it or past
 it (with pickup off, until the knob moves). The others (bend range, the CC A / B numbers, the MIDI channel, pickup and
-the Velocity routes) move by how far you turn, so nothing jumps and nothing needs picking up.
+the Velocity routes) move by how far you turn, so nothing jumps and nothing needs picking up. With Shift latched and
+the secondary value still on the display, VALUE adjusts it by one native step per click; the Velocity route depths
+adjust in tenths. Shift held (not latched) keeps VALUE's normal patch-selection behavior.
 
 | Shift + knob | Secondary value |
 |---|---|
@@ -1211,14 +1219,17 @@ Shift + 1-9 goes to a page of the settings menu instead.
 | 6 | `tEnP`: the internal clock's tempo (also tapping Sync Clock) | 30-300 BPM |
 | 7 | `InIt`: your init patch, what a held Perf loads | `nonE` (the built-in sound), `P  1` … `P128` |
 | 8 | `dIn`: MIDI out (Arp Up-Dn: `nOtE`, `CH.ou`, `CL.ou`, `Pt.CC`, `PC.ou`; see MIDI out) | `tHru`, `Out`, `nErG`; `OFF`, `In`, `PLAY`; `FoL`, 1-16; `OFF`, `on` |
-| 9 | `diSP`: how long an edit stays on the display; press 9 again for `dBrt`, the shared display/LED brightness | `Auto` (as ever, a second or so), `StAY` (until something else shows), 2-20 s; brightness 0-9 (dimmest-brightest) |
+| 9 | `diSP`: display hold; press 9 again for `dBrt` brightness, and again for `vArS` variation scale | `Auto`, `StAY`, 2-20 s; brightness 0-9; variation scale 0-100% (default 50%) |
 | 0 | `bEAt`: the Sync Clock LED on the beat | `on`, `OFF` |
 
 Perf and Rec do nothing while it's open.
 
-On System key 9, the first press selects `diSP` (display hold); press 9 again for `dBrt` (shared display and LED
-brightness), and press 9 again to return to `diSP`. The HT16K33 drives both together, so brightness cannot be adjusted
-independently. Brightness 0 is dimmest and 9 is brightest; the default is 9.
+On System key 9, repeated presses cycle through `diSP` (display hold), `dBrt` (shared display and LED brightness),
+and `vArS` (system-wide variation scale), then return to `diSP`. The HT16K33 drives the display and LEDs together, so
+brightness cannot be adjusted independently. Brightness 0 is dimmest and 9 is brightest; the default is 9. Variation
+scale is 0-100%, default 50%, and is stored system-wide after a second. It scales fixed and random oscillator pitch
+variation and the optional linked filter/envelope variation, without changing the patch-stored amounts or toggles.
+Set it from the editor's System tab or with `pro800 set variation-scale <0-100>`.
 
 **The display's hold** (key 9, `diSP`) keeps an edit on the display: a knob's value, a button's name, a Shift value, VALUE's
 tenth. With `StAY` it stays until something else shows, and with seconds it stays that long from when it showed.

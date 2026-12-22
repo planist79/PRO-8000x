@@ -5,6 +5,7 @@
 //   0x1F400          global block: format, last patch, the CC A / B source numbers (store.c has its bytes); from
 //                    0.10.0 bytes 19-31 too: the init patch, room for MIDI out, their own checksum
 //   0x1F420-0x1F4E7  the user's CC map (0.10.0): "P8M1", 128 parameter ids, 64 bytes of nibbles, a checksum
+//   0x1F4E8-0x1F4F3  system variation scale (0.12.2), "P8V1", 0-100%, checksum
 //   0x1F500-0x1FBFF  the autotune tables (tuning.c)
 #ifndef STORE_H
 #define STORE_H
@@ -129,6 +130,9 @@ int store_midi_out(int field);
 void store_set_midi_out(int field, int value); // stored after the rest
 int store_panel_brightness(void); // 0-9; an unset value defaults to brightest
 void store_set_panel_brightness(int value);
+// The system-wide multiplier for fixed and per-note random oscillator, filter and envelope variation (0-100%; default 50).
+int store_variation_scale(void);
+void store_set_variation_scale(int value);
 
 #define CC_MAP_NONE 0x7F
 #define CC_MAP_FINE 4

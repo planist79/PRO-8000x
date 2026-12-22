@@ -27,7 +27,7 @@ const SETTINGS = ["lfo1Sync", "lfo1Trigger", "layers", "split", "keytrack", "lfo
   // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 stay, 2-20 s), the
   // Sync Clock LED off the beat (1)
   "displayHold", "quietBeat", "envScale", "oscVariation", "oscRandom",
-  "noteCenter1", "noteCenter2", "filterVariation", "envVariation",
+  "noteCenter1", "noteCenter2", "filterVariation", "envVariation", "variationScale",
   "envSelect", "presetMode", "patch", "morph"];
 const SET_ID = Object.fromEntries(SETTINGS.map((n, i) => [n, i]));
 const READ_ONLY = 4; // envSelect, presetMode, patch, morph: the end of the 54 reply

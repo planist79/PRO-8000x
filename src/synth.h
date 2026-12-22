@@ -215,6 +215,8 @@ void synth_set_osc_variation(int amount);
 // Patch-wide random pitch offsets sampled independently per oscillator at note-on, held for that note: 0-99.
 int synth_osc_random(void);
 void synth_set_osc_random(int amount);
+// System-wide multiplier for fixed and random oscillator, linked filter and linked envelope variation (0-100%).
+void synth_set_variation_scale(int percent);
 int synth_variation_flags(void);
 void synth_set_variation_flags(int flags);
 

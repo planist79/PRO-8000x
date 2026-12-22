@@ -243,6 +243,7 @@ static uint8_t env_curve[LAYERS];                       // 2 bits per envelope, 
 static uint8_t env_time_scale;                          // one patch-wide mapping for all envelope time knobs
 static uint8_t osc_variation;                            // 0-99, patch-wide amount for fixed oscillator offsets
 static uint8_t osc_random;                               // 0-99, patch-wide amount for note-held random offsets
+static uint8_t variation_scale = 100;                    // system-wide, independent of the patch's variation controls
 static uint8_t variation_flags;
 static uint8_t env_delay[LAYERS][4], env_hold[LAYERS][4]; // 0-99
 static uint8_t env_count[LAYERS][4];                      // cycles, 0 = endless
@@ -580,6 +581,7 @@ int synth_osc_variation(void) { return osc_variation; }
 void synth_set_osc_variation(int amount) { osc_variation = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
 int synth_osc_random(void) { return osc_random; }
 void synth_set_osc_random(int amount) { osc_random = (uint8_t)(amount < 0 ? 0 : amount > 99 ? 99 : amount); }
+void synth_set_variation_scale(int percent) { variation_scale = (uint8_t)(percent < 0 ? 0 : percent > 100 ? 100 : percent); }
 int synth_variation_flags(void) { return variation_flags; }
 void synth_set_variation_flags(int flags) { variation_flags = (uint8_t)(flags & 3); }
 
@@ -3307,7 +3309,7 @@ static void voice_slow(int v, float dt)
         float mod[DEST_COUNT] = {0};
         evaluate_routes(l, v, mod, 0);
         if (x->osc_random_pending) {
-            float amount = clamp01((float)osc_random / 99.0f + mod[DEST_OSC_RANDOM]);
+            float amount = clamp01((float)osc_random / 99.0f + mod[DEST_OSC_RANDOM]) * ((float)variation_scale / 100.0f);
             x->osc_random_pitch[0] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
             x->osc_random_pitch[1] = amount > 0 ? osc_random_signed() * amount * OSC_RANDOM_MAX_SEMITONES : 0;
             x->filter_random = amount > 0 ? wander_signed(&variation_random_state) * amount * 0.04f : 0;
@@ -3367,7 +3369,8 @@ static void voice_slow(int v, float dt)
         x->pitch_base = x->pitch + bent + spread + x->drift[0] * drift * DRIFT_PITCH_SEMITONES;
         x->pitch_a = q->coarse_a + mod[DEST_PITCH_A] * MOD_PITCH_SEMITONES;
         x->pitch_b = q->coarse_b + q->fine_b + mod[DEST_PITCH_B] * MOD_PITCH_SEMITONES;
-        float variation = clamp01((float)osc_variation / 99.0f + mod[DEST_OSC_VARIATION]) / 1000.0f;
+        float variation = clamp01((float)osc_variation / 99.0f + mod[DEST_OSC_VARIATION])
+                        * ((float)variation_scale / 100.0f) / 1000.0f;
         x->env_variation = osc_variation_tenths_cent[v][0] * variation * 0.25f + x->env_random;
         x->pitch_a += osc_variation_tenths_cent[v][0] * variation + x->osc_random_pitch[0];
         x->pitch_b += osc_variation_tenths_cent[v][1] * variation + x->osc_random_pitch[1];

@@ -150,7 +150,7 @@
 
 // PRO-800 SysEx: F0 00 20 32 00 01 24 00 <data> F7
 static const uint8_t sysex_header[] = {0xF0, 0x00, 0x20, 0x32, 0x00, 0x01, 0x24, 0x00};
-#define SYSEX_MAX 245 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
+#define SYSEX_MAX 247 // the longest reply: every setting (54), 8 + 2 + 2 × SET_COUNT + 1
 
 static volatile uint32_t ms_ticks;
 static int direct_mode;
@@ -253,6 +253,7 @@ static void show_boot(int crashed)
 // PERF loads the init sound.
 static int current_patch, preset_mode, saving, typed_digits, typed_value, encoder_patch_steps;
 static uint32_t encoder_patch_at; // when VALUE last moved a patch: the shorter the gap, the further it moves
+static uint32_t patch_view_serial;
 // VALUE's patch, loaded once the turn rests: a load blocks the loop about 25 ms, and the encoder is polled there, so
 // loading every step of a fast turn would lose its transitions. Half a second, so a slow search through the patches
 // doesn't load each one on the way (#51); meanwhile the number shows with a dot: not loaded yet (#52).
@@ -315,6 +316,7 @@ static void show_patch(int n)
     char text[6];
     patch_label(n, text);
     display_text(text);
+    patch_view_serial = display_serial();
 }
 
 // VALUE's patch before it loads: its number with a dot
@@ -325,6 +327,7 @@ static void show_turned(int n)
     text[4] = '.';
     text[5] = 0;
     display_text(text);
+    patch_view_serial = display_serial();
 }
 
 // The morph target's knob values (target = patch + 1, 0 = none)
@@ -663,8 +666,8 @@ static int save_patch(int n)
 // (layer 1 + layer 2, or automatic).
 enum { PAGE_LFO_SYNC, PAGE_LFO_TRIGGER, PAGE_LAYERS, PAGE_SPLIT, PAGE_KEYTRACK, PAGE_CYCLE, PAGE_BEND, PAGE_DETUNE,
        PAGE_VOICE, PAGE_DRIFT, PAGE_COUNT, // keys 1-9, then 0
-       // the system menu (hold Settings, or Shift + Settings; #2, #34): keys 1-8 (8 MIDI out, 0.10.0), 9 how long an
-       // edit stays on the display (#61), 0 the Sync Clock LED's beat (#53)
+       // the system menu (hold Settings, or Shift + Settings; #2, #34): keys 1-8 (8 MIDI out, 0.10.0), 9 panel display,
+       // brightness and variation scale, 0 the Sync Clock LED's beat (#53)
        PAGE_SYS_CHANNEL = PAGE_COUNT, PAGE_SYS_PICKUP, PAGE_SYS_CC_A, PAGE_SYS_CC_B, PAGE_SYS_CLOCK, PAGE_SYS_TEMPO,
        PAGE_SYS_INIT, PAGE_SYS_OUT, PAGE_SYS_HOLD, PAGE_SYS_BEAT, PAGE_ALL };
 static int menu_system; // the menu open is the system menu: keys pick its pages, the Settings LED blinks
@@ -705,8 +708,10 @@ static const char *page_name(int page)
 {
     if (page == PAGE_SYS_OUT)
         return out_page_names[alt_page % OUT_PAGES];
-    if (page == PAGE_SYS_HOLD && alt_page)
+    if (page == PAGE_SYS_HOLD && alt_page == 1)
         return "dBrt";
+    if (page == PAGE_SYS_HOLD && alt_page == 2)
+        return "vArS";
     if (page >= PAGE_COUNT)
         return sys_page_names[page - PAGE_COUNT];
     if (page == PAGE_VOICE && alt_page == 1)
@@ -1653,7 +1658,18 @@ static int shift_value, shift_pot = -1;
 // For a moment after a tap, VALUE sets the tempo: while `tAP` or the tempo after it is what shows (#54)
 static uint32_t tempo_until, tempo_serial;
 static int tempo_steps;
-static int shift_value_pot = -1, shift_value_lfo; // whose it is (-1: the tapped tempo), which outlives letting go of Shift
+static int shift_value_pot = -1, shift_value_lfo, shift_value_layer; // which secondary and context, outliving Shift
+static uint32_t shift_value_serial; // the displayed secondary; a different display ends VALUE adjustment
+static int shift_value_steps;
+static const struct { uint8_t pot; char name[5]; int16_t low, high; } shift_values[] = {
+    {POT_FREQ_A, "OvAr", 0, 99},     {POT_FREQ_B, "OrAn", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},
+    {POT_LFO_AMOUNT, "FAdE", 0, 99},
+    {POT_GLIDE, "drFt", 0, 99},
+    {POT_MASTER_TUNE, "dEtU", 0, 100}, {POT_FINE, "bEnd", 1, 12},      {POT_CUTOFF, "nAC1", -99, 99},
+    {POT_RESONANCE, "nAC2", -99, 99}, {POT_A_LEVEL, "CC.A", 1, 127},   {POT_B_LEVEL, "CC.b", 1, 127},
+    {POT_NOISE, "CHnL", 0, 16},      {POT_PMOD_FIL_ENV, "P.UP", 0, 1}, {POT_MASTER_VOL, "VE.A", 0, 99},
+    {POT_FIL_ENV_AMT, "VE.F", -99, 99},
+};
 // Oscillator variation, Drift, the LFO's delay and fade, unison detune and the macro offsets go where their knob points
 // under Shift, and pick up as a loaded patch's knobs do (issue 41: turned by how far, they clamped at the ends and drifted off the knob, and
 // GLIDE at the bottom left Drift no way down). The rest stay relative: a step, a number, a route or on / off.
@@ -1744,8 +1760,10 @@ static void show_shift_value(void)
         display_number(shift_value);
     if (pot < 0 && tempo_until && display_serial() == tempo_serial + 1) // the tempo right after its tAP: VALUE still sets it
         tempo_serial = display_serial();
-    if (pot >= 0)
+    if (pot >= 0) {
+        shift_value_serial = display_serial();
         mark_edit();
+    }
 }
 
 // No route to adjust and no slot for one: as synth_set_route(), a route waiting at 0 gives up its slot
@@ -1758,22 +1776,61 @@ static int velocity_route_full(int layer, mod_dest_t dest)
     return 1;
 }
 
+static int shift_value_index(int pot)
+{
+    unsigned i;
+    for (i = 0; i < sizeof shift_values / sizeof shift_values[0] && shift_values[i].pot != pot; i++)
+        ;
+    return i == sizeof shift_values / sizeof shift_values[0] ? -1 : (int)i;
+}
+
+static int shift_secondary_get(int pot, int lfo, int layer)
+{
+    switch (pot) {
+    case POT_FREQ_A: return synth_osc_variation();
+    case POT_FREQ_B: return synth_osc_random();
+    case POT_LFO_FREQ: return lfo_delay[lfo];
+    case POT_LFO_AMOUNT: return lfo_fade[lfo];
+    case POT_GLIDE: return synth_drift();
+    case POT_MASTER_TUNE: return synth_detune();
+    case POT_FINE: return synth_bend_range();
+    case POT_CUTOFF: return synth_macro_offset(layer, 0);
+    case POT_RESONANCE: return synth_macro_offset(layer, 1);
+    case POT_A_LEVEL: return synth_cc_number(0);
+    case POT_NOISE: return midi_channel;
+    case POT_PMOD_FIL_ENV: return synth_pickup();
+    case POT_MASTER_VOL: case POT_FIL_ENV_AMT: return synth_route(layer, SRC_VELOCITY, velocity_route_dest(pot));
+    default: return synth_cc_number(1);
+    }
+}
+
+static void shift_secondary_set(int pot, int lfo, int layer, int value)
+{
+    switch (pot) {
+    case POT_FREQ_A: synth_set_osc_variation(value); break;
+    case POT_FREQ_B: synth_set_osc_random(value); break;
+    case POT_LFO_FREQ: lfo_delay[lfo] = (uint8_t)value; break;
+    case POT_LFO_AMOUNT: lfo_fade[lfo] = (uint8_t)value; break;
+    case POT_GLIDE: synth_set_drift(value); break;
+    case POT_MASTER_TUNE: synth_set_detune(value); break;
+    case POT_FINE: synth_set_bend_range(value); break;
+    case POT_CUTOFF: synth_set_macro_offset(layer, 0, value); break;
+    case POT_RESONANCE: synth_set_macro_offset(layer, 1, value); break;
+    case POT_A_LEVEL: synth_set_cc_number(0, value); store_set_cc_number(0, value); break;
+    case POT_NOISE: set_midi_channel(value); break;
+    case POT_PMOD_FIL_ENV: set_pickup(value); break;
+    case POT_MASTER_VOL: case POT_FIL_ENV_AMT:
+        synth_set_route(layer, SRC_VELOCITY, velocity_route_dest(pot), value);
+        break;
+    default: synth_set_cc_number(1, value); store_set_cc_number(1, value); break;
+    }
+}
+
 // A knob turned under Shift: the secondary it nudges, by `delta` of 4095, or sets from `reading` (shift_absolute())
 static void shift_turn(int pot, int delta, int reading)
 {
-    static const struct { uint8_t pot; char name[5]; int16_t low, high; } table[] = {
-        {POT_FREQ_A, "OvAr", 0, 99},     {POT_FREQ_B, "OrAn", 0, 99},     {POT_LFO_FREQ, "dLY", 0, 99},
-        {POT_LFO_AMOUNT, "FAdE", 0, 99},
-        {POT_GLIDE, "drFt", 0, 99},
-        {POT_MASTER_TUNE, "dEtU", 0, 100}, {POT_FINE, "bEnd", 1, 12},      {POT_CUTOFF, "nAC1", -99, 99},
-        {POT_RESONANCE, "nAC2", -99, 99}, {POT_A_LEVEL, "CC.A", 1, 127},   {POT_B_LEVEL, "CC.b", 1, 127},
-        {POT_NOISE, "CHnL", 0, 16},      {POT_PMOD_FIL_ENV, "P.UP", 0, 1}, {POT_MASTER_VOL, "VE.A", 0, 99},
-        {POT_FIL_ENV_AMT, "VE.F", -99, 99},
-    };
-    unsigned t = 0;
-    for (; t < sizeof table / sizeof table[0] && table[t].pot != pot; t++)
-        ;
-    if (t == sizeof table / sizeof table[0])
+    int t = shift_value_index(pot);
+    if (t < 0)
         return;
     int which = synth_lfo_select(), layer = synth_edit_layer(), value;
     if (velocity_route_pot(pot) && velocity_route_full(layer, velocity_route_dest(pot))) {
@@ -1784,26 +1841,11 @@ static void shift_turn(int pot, int delta, int reading)
         display_until = ms_ticks + 1000;
         return;
     }
-    switch (pot) {
-    case POT_FREQ_A: value = synth_osc_variation(); break;
-    case POT_FREQ_B: value = synth_osc_random(); break;
-    case POT_LFO_FREQ: value = lfo_delay[which]; break;
-    case POT_LFO_AMOUNT: value = lfo_fade[which]; break;
-    case POT_GLIDE: value = synth_drift(); break;
-    case POT_MASTER_TUNE: value = synth_detune(); break;
-    case POT_FINE: value = synth_bend_range(); break;
-    case POT_CUTOFF: value = synth_macro_offset(layer, 0); break;
-    case POT_RESONANCE: value = synth_macro_offset(layer, 1); break;
-    case POT_A_LEVEL: value = synth_cc_number(0); break;
-    case POT_NOISE: value = midi_channel; break;
-    case POT_PMOD_FIL_ENV: value = synth_pickup(); break;
-    case POT_MASTER_VOL: case POT_FIL_ENV_AMT: value = synth_route(layer, SRC_VELOCITY, velocity_route_dest(pot)); break;
-    default: value = synth_cc_number(1); break;
-    }
+    value = shift_secondary_get(pot, which, layer);
     shift_value_waiting = 0;
     int before = value;
     if (shift_absolute(pot)) {
-        int low = table[t].low, range = table[t].high - low;
+        int low = shift_values[t].low, range = shift_values[t].high - low;
         int to = low + (int)((float)reading * (float)range / 4095.0f + 0.5f);
         int from = low + (int)((float)shift_from[pot] * (float)range / 4095.0f + 0.5f);
         uint8_t key = (uint8_t)(pot == POT_LFO_FREQ || pot == POT_LFO_AMOUNT ? which : pot == POT_CUTOFF || pot == POT_RESONANCE ? layer : 0);
@@ -1821,7 +1863,7 @@ static void shift_turn(int pot, int delta, int reading)
     } else {
         // on / off: a quarter turn. The rest a little over the range per sweep: a pot's ends fall short of 0 and 4095, and
         // this knob only moves the value by turning, so one sweep has to reach both ends (issue 11: no channel 16)
-        float span = pot == POT_PMOD_FIL_ENV ? 4.0f : (float)(table[t].high - table[t].low) * 1.15f;
+        float span = pot == POT_PMOD_FIL_ENV ? 4.0f : (float)(shift_values[t].high - shift_values[t].low) * 1.15f;
         shift_acc[pot] += (float)delta * span / 4095.0f;
         int step = (int)shift_acc[pot];
         shift_acc[pot] -= (float)step;
@@ -1829,7 +1871,7 @@ static void shift_turn(int pot, int delta, int reading)
         // knob goes up, from 0 (the web page's knob, the same). Everything else moves by the step and stops at its ends.
         if (!(pot == POT_MASTER_VOL && value < 0 && step <= 0)) {
             value = (pot == POT_MASTER_VOL && value < 0 ? 0 : value) + step;
-            value = value < table[t].low ? table[t].low : value > table[t].high ? table[t].high : value;
+            value = value < shift_values[t].low ? shift_values[t].low : value > shift_values[t].high ? shift_values[t].high : value;
         }
         // Resting at 0 takes the route off, and the knob's smallest move is more than a step of VE.F: a slow turn stops there, a sweep goes on
         if (pot == POT_FIL_ENV_AMT && value * before < 0 && step >= -3 && step <= 3) {
@@ -1839,40 +1881,51 @@ static void shift_turn(int pot, int delta, int reading)
         // A route's fraction past an end is no part of the depth: turning up from 0 adds the route after the same turn each time.
         // Nor is P.UP's, whose step is a quarter turn: from either end the other is that far away
         if ((velocity_route_pot(pot) || pot == POT_PMOD_FIL_ENV)
-            && ((value <= table[t].low && shift_acc[pot] < 0) || (value >= table[t].high && shift_acc[pot] > 0)))
+            && ((value <= shift_values[t].low && shift_acc[pot] < 0) || (value >= shift_values[t].high && shift_acc[pot] > 0)))
             shift_acc[pot] = 0;
     }
-    switch (pot) {
-    case POT_FREQ_A: synth_set_osc_variation(value); break;
-    case POT_FREQ_B: synth_set_osc_random(value); break;
-    case POT_LFO_FREQ: lfo_delay[which] = (uint8_t)value; break;
-    case POT_LFO_AMOUNT: lfo_fade[which] = (uint8_t)value; break;
-    case POT_GLIDE: synth_set_drift(value); break;
-    case POT_MASTER_TUNE: synth_set_detune(value); break;
-    case POT_FINE: synth_set_bend_range(value); break;
-    case POT_CUTOFF: synth_set_macro_offset(layer, 0, value); break;
-    case POT_RESONANCE: synth_set_macro_offset(layer, 1, value); break;
-    case POT_A_LEVEL: synth_set_cc_number(0, value); store_set_cc_number(0, value); break;
-    case POT_NOISE: set_midi_channel(value); break;
-    case POT_PMOD_FIL_ENV: set_pickup(value); break;
-    case POT_MASTER_VOL: case POT_FIL_ENV_AMT:
-        if (value != before)
-            synth_set_route(layer, SRC_VELOCITY, velocity_route_dest(pot), value); // velocity_route_full() said there's room
-        break;
-    default: synth_set_cc_number(1, value); store_set_cc_number(1, value); break;
-    }
+    if (value != before || !velocity_route_pot(pot))
+        shift_secondary_set(pot, which, layer, value);
     shift_value = value;
     shift_value_pot = pot;
     shift_value_lfo = which;
+    shift_value_layer = layer;
+    shift_value_steps = 0;
     if (pot != shift_pot) { // its name first, then the value
         shift_pot = pot;
-        display_text(table[t].name);
+        display_text(shift_values[t].name);
         display_until = 0;
         shift_value_at = ms_ticks + 500;
     } else if (!shift_value_at) {
         show_shift_value();
         display_until = ms_ticks + 1500;
     }
+}
+
+static int shift_value_nudge(int steps)
+{
+    int pot = shift_value_pot, layer = shift_value_layer, lfo = shift_value_lfo;
+    if (velocity_route_pot(pot)) {
+        mod_dest_t dest = velocity_route_dest(pot);
+        if (velocity_route_full(layer, dest))
+            return 0;
+        int depth = synth_route_tenths(layer, SRC_VELOCITY, dest) + steps;
+        depth = depth < -990 ? -990 : depth > 990 ? 990 : depth;
+        if (!synth_set_route_tenths(layer, SRC_VELOCITY, dest, depth))
+            return 0;
+        shift_value = synth_route(layer, SRC_VELOCITY, dest);
+        return 1;
+    }
+
+    int t = shift_value_index(pot);
+    if (t < 0)
+        return 0;
+    int value = shift_secondary_get(pot, lfo, layer) + steps;
+    value = value < shift_values[t].low ? shift_values[t].low
+          : value > shift_values[t].high ? shift_values[t].high : value;
+    shift_secondary_set(pot, lfo, layer, value);
+    shift_value = value;
+    return 1;
 }
 
 static void compare_end(void)
@@ -2005,7 +2058,7 @@ static int sys_setting_count(int page)
     case PAGE_SYS_CC_A: case PAGE_SYS_CC_B: return 127; // controllers 1-127
     case PAGE_SYS_CLOCK: return 3;
     case PAGE_SYS_TEMPO: return 271; // 30-300 BPM
-    case PAGE_SYS_HOLD: return alt_page ? 10 : 21; // display hold or shared display/LED brightness
+    case PAGE_SYS_HOLD: return !alt_page ? 21 : alt_page == 1 ? 10 : 101; // display hold, brightness, variation scale
     case PAGE_SYS_BEAT: return 2;
     case PAGE_SYS_OUT: {
         static const uint8_t counts[OUT_PAGES] = {3, 3, 17, 2, 2, 2};
@@ -2030,7 +2083,8 @@ static int sys_setting_get(int page)
         return (bpm < 30 ? 30 : bpm > 300 ? 300 : bpm) - 30;
     }
     case PAGE_SYS_OUT: return host_setting_get(out_page_setting());
-    case PAGE_SYS_HOLD: return alt_page ? store_panel_brightness() : store_midi_out(STORE_DISPLAY_HOLD);
+    case PAGE_SYS_HOLD: return !alt_page ? store_midi_out(STORE_DISPLAY_HOLD)
+                                : alt_page == 1 ? store_panel_brightness() : store_variation_scale();
     case PAGE_SYS_BEAT: return !(store_midi_out(STORE_PANEL_FLAGS) & 1); // on: it blinks
     default: return store_init_patch();
     }
@@ -2049,11 +2103,15 @@ static void sys_setting_set(int page, int value)
     case PAGE_SYS_TEMPO: clock_set_bpm((float)(value + 30)); break;
     case PAGE_SYS_OUT: host_setting_set(out_page_setting(), value); break;
     case PAGE_SYS_HOLD:
-        if (alt_page) {
+        if (alt_page == 1) {
             store_set_panel_brightness(value);
             panel_set_brightness((uint8_t)((value * 15 + 4) / 9));
-        } else
+        } else if (alt_page == 2) {
+            store_set_variation_scale(value);
+            synth_set_variation_scale(value);
+        } else {
             store_set_midi_out(STORE_DISPLAY_HOLD, value);
+        }
         break;
     case PAGE_SYS_BEAT: {
         int flags = store_midi_out(STORE_PANEL_FLAGS);
@@ -2384,8 +2442,7 @@ static uint32_t free_shown_until; // the display_until it set: another display s
 
 // VALUE fine-adjusts the knob whose value is on the display (#39): while that value is what shows (nothing drawn since,
 // display_until not past, or for good with Stay, #75), a quadrature cycle of VALUE moves it a step of synth_nudge_pot()'s
-// grid, shown with its tenth, and the knob waits to be turned. Not in a menu, a save, compare or step recording; held
-// Shift + VALUE keeps its job (ten patches), a latched Shift doesn't take VALUE from the value (#77).
+// grid, shown with its tenth, and the knob waits to be turned. Not in a menu, a save, compare or step recording.
 static int nudge_pot = -1, nudge_steps;
 static int nudge_param, nudge_layer; // what that value was: Shift let go, another LFO or layer since ends it too
 static uint32_t nudge_serial; // display_serial() after the knob's value was drawn
@@ -2401,6 +2458,16 @@ static int value_adjustable(void)
     return nudge_pot >= 0 && display_serial() == nudge_serial
         && ((display_until && (int32_t)(ms_ticks - display_until) < 0) || store_midi_out(STORE_DISPLAY_HOLD) == 1)
         && synth_pot_param(nudge_pot) == nudge_param && synth_edit_layer() == nudge_layer;
+}
+
+static int shift_value_adjustable(void)
+{
+    int pot = shift_value_pot;
+    return shift_active() && pot >= 0 && !shift_value_at
+        && display_serial() == shift_value_serial
+        && ((display_until && (int32_t)(ms_ticks - display_until) < 0) || store_midi_out(STORE_DISPLAY_HOLD) == 1)
+        && synth_edit_layer() == shift_value_layer
+        && ((pot != POT_LFO_FREQ && pot != POT_LFO_AMOUNT) || synth_lfo_select() == shift_value_lfo);
 }
 
 static int switch_value_adjustable(void)
@@ -2670,9 +2737,9 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         } else
             shift_held = 0;
         shift_set(shift_active());
-        // a displayed knob or switch can still adjust stays on the display (#77); after shift_set(), which decides what
-        // the knob edits now
-        if (latch && !(shift_latched && (value_adjustable() || switch_value_adjustable()))) {
+        // A displayed knob, Shift secondary or switch can still adjust stays on the display (#77); after shift_set(),
+        // which decides what the knob edits now
+        if (latch && !(shift_latched && (value_adjustable() || shift_value_adjustable() || switch_value_adjustable()))) {
             display_text(shift_latched ? "SHFt" : "oFF");
             display_until = ms_ticks + 800;
         }
@@ -2855,8 +2922,26 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         }
         return;
     }
+    if (kind == CONTROL_ENCODER && shift_value_adjustable()
+        && !menu_open && !saving && !recording && !comparing && !assigning && !browsing) {
+        shift_value_steps += (int)value;
+        int steps = shift_value_steps / 4;
+        shift_value_steps -= steps * 4;
+        if (steps) {
+            if (shift_value_nudge(steps)) {
+                show_shift_value();
+                display_until = ms_ticks + 1500;
+            } else {
+                shift_value_steps = 0;
+                display_text("FULL");
+                display_until = ms_ticks + 800;
+            }
+        }
+        encoder_patch_steps = 0;
+        return;
+    }
     if (kind == CONTROL_ENCODER && switch_value_adjustable() && !menu_open && !saving && !recording && !comparing
-        && !assigning && !browsing && !shift_held) {
+        && !assigning && !browsing) {
         switch_nudge_steps += (int)value;
         int steps = switch_nudge_steps / 4;
         switch_nudge_steps -= steps * 4;
@@ -2899,7 +2984,7 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         encoder_patch_steps = 0;
         return;
     }
-    if (kind == CONTROL_ENCODER && value_adjustable() && !menu_open && !saving && !recording && !comparing && !shift_held) {
+    if (kind == CONTROL_ENCODER && value_adjustable() && !menu_open && !saving && !recording && !comparing) {
         nudge_steps += (int)value;
         int steps = nudge_steps / 4; // a quadrature cycle a step
         nudge_steps -= steps * 4;
@@ -3084,7 +3169,7 @@ static void control_event(control_kind_t kind, int index, int32_t value)
         else if (page == PAGE_LFO_TRIGGER) // its key again: the mode or the one shot's cycles (Arp Up-Dn picks the LFO here)
             alt_page = !alt_page;
         else if (page == PAGE_SYS_HOLD)
-            alt_page = !alt_page;
+            alt_page = (alt_page + 1) % 3;
         else if (page == PAGE_SPLIT)
             alt_page = (alt_page + 1) % 6;
         else if (page == PAGE_VOICE)
@@ -3122,11 +3207,16 @@ static void control_event(control_kind_t kind, int index, int32_t value)
             display_until = 0;
         }
     }
-    if (kind == CONTROL_ENCODER && !menu_open && (preset_mode || saving)) {
+    // In preset mode, only browse when the patch number (or its dotted preview) owns the display.
+    if (kind == CONTROL_ENCODER && !menu_open && preset_mode && !saving && display_serial() != patch_view_serial) {
+        encoder_patch_steps = 0;
+        return;
+    }
+    if (kind == CONTROL_ENCODER && !menu_open && (saving || (preset_mode && display_serial() == patch_view_serial))) {
         encoder_patch_steps += (int)value;
         if (encoder_patch_steps >= 4 || encoder_patch_steps <= -4) {
             uint32_t gap = ms_ticks - encoder_patch_at;
-            int step = shift_active() ? 10 : gap < 30 ? 8 : gap < 60 ? 4 : gap < 120 ? 2 : 1; // Shift: tens, round the ends
+            int step = gap < 30 ? 8 : gap < 60 ? 4 : gap < 120 ? 2 : 1;
             int from = turned_patch >= 0 ? turned_patch : current_patch;
             int n = (from + (encoder_patch_steps > 0 ? step : PATCH_COUNT - step)) % PATCH_COUNT;
             encoder_patch_at = ms_ticks;
@@ -3197,10 +3287,10 @@ typedef enum {
     // MIDI out (0.10.0; system-wide): the socket (din.h), notes out (0 off, 1 keys, 2 played), the out channel (0
     // follow, 1-16), clock out, knob moves as CCs, CC A / B out's numbers (0: 12 and 13), program changes out
     SET_MIDI_SOCKET, SET_NOTES_OUT, SET_OUT_CHANNEL, SET_CLOCK_OUT, SET_KNOB_CC, SET_CC_OUT_A, SET_CC_OUT_B, SET_PC_OUT,
-    // the panel (system-wide, 0.10.5): how long an edit stays on the display (0 as ever, 1 until something else
-    // shows, 2-20 seconds; #61) and the Sync Clock LED off the beat (1; #53). The read-only ones move up by two
+    // The panel (system-wide, 0.10.5): display hold and quiet beat; variation scale (0-100%, default 50%) is system-wide
+    // too. The read-only ones move up by two
     SET_DISPLAY_HOLD, SET_QUIET_BEAT, SET_ENV_SCALE, SET_OSC_VARIATION, SET_OSC_RANDOM,
-    SET_NOTE_CENTER_L1, SET_NOTE_CENTER_L2, SET_FILTER_VARIATION, SET_ENV_VARIATION,
+    SET_NOTE_CENTER_L1, SET_NOTE_CENTER_L2, SET_FILTER_VARIATION, SET_ENV_VARIATION, SET_VARIATION_SCALE,
     SET_WRITABLE,                                       // read-only from here
     SET_ENV_SELECT = SET_WRITABLE, SET_PRESET_MODE, SET_CURRENT_PATCH, SET_MORPH, SET_COUNT // morph: set with 44
 } host_setting_t;
@@ -3209,6 +3299,7 @@ _Static_assert(SET_INIT_PATCH == 95, "the tools and the page number the settings
 _Static_assert(SET_ENV_SCALE == 106, "the tools and the page number the patch's envelope time scale");
 _Static_assert(SET_OSC_VARIATION == 107, "the tools and the page number patch oscillator variation");
 _Static_assert(SET_OSC_RANDOM == 108, "the tools and the page number patch oscillator random amount");
+_Static_assert(SET_VARIATION_SCALE == 113, "the tools and the page number system variation scale");
 
 _Static_assert(SET_MIDI_SOCKET == SET_OUT_FIRST && SET_PC_OUT == SET_OUT_FIRST + 7, "key 8's pages name these ids");
 #include "params.h" // after the SET_* ids, which its table names
@@ -3280,6 +3371,7 @@ static int host_setting_get(int id)
     case SET_NOTE_CENTER_L1: case SET_NOTE_CENTER_L2: return synth_note_center(id - SET_NOTE_CENTER_L1);
     case SET_FILTER_VARIATION: return synth_variation_flags() & 1;
     case SET_ENV_VARIATION: return synth_variation_flags() >> 1 & 1;
+    case SET_VARIATION_SCALE: return store_variation_scale();
     case SET_MORPH: return synth_morph_target();
     case SET_ENV_SELECT: return synth_env_select();
     case SET_PRESET_MODE: return preset_mode;
@@ -3312,6 +3404,7 @@ static int host_setting_set(int id, int value)
         [SET_OSC_RANDOM] = 100,
         [SET_NOTE_CENTER_L1] = 128, [SET_NOTE_CENTER_L2] = 128,
         [SET_FILTER_VARIATION] = 2, [SET_ENV_VARIATION] = 2,
+        [SET_VARIATION_SCALE] = 101,
     };
     if (id < 0 || id >= SET_WRITABLE || value < 0 || value >= counts[id] || (id == SET_UNISON_VOICES && value < 2))
         return 0;
@@ -3436,6 +3529,10 @@ static int host_setting_set(int id, int value)
         synth_set_variation_flags((synth_variation_flags() & ~bit) | (value ? bit : 0));
         break;
     }
+    case SET_VARIATION_SCALE:
+        store_set_variation_scale(value);
+        synth_set_variation_scale(value);
+        break;
     default:
         synth_set_lfo_shape((id - SET_SHAPE_L1_LFO1) / 2, (id - SET_SHAPE_L1_LFO1) % 2, value);
         break;
@@ -4626,6 +4723,7 @@ int main(void)
     cc_map_load();
     tuning_load();
     synth_init();
+    synth_set_variation_scale(store_variation_scale());
     seq_clear();
     for (int i = 0; i < 20; i++) // charge every S&H
         sh_refresh();

@@ -791,16 +791,16 @@ class ValueThroughThePatches(PanelTest):
         self.assertEqual(self.s.settings()["patch"], 4)
         self.assertShows("P  5")
 
-    def test_shift_and_value_step_ten_slots_and_go_round_the_ends(self):
+    def test_shift_does_not_skip_patches_and_still_wraps_at_the_ends(self):
         self.s.hold("SHIFT")
-        self.s.turn(1)
-        self.assertShows("P 11.")
-        self.s.turn(1, every=5)
-        self.assertShows("P 21.", "tens, however fast it turns")
-        self.s.turn(-3)
-        self.assertShows("P119.", "P1 - 10 goes round to P119")
-        self.s.turn(1)
-        self.assertShows("P  1.")
+        self.s.turn(1, every=200)
+        self.assertShows("P  2.")
+        self.s.turn(1, every=200)
+        self.assertShows("P  3.")
+        self.s.turn(-3, every=200)
+        self.assertShows("P128.", "P3 - 3 wraps to P128")
+        self.s.turn(1, every=200)
+        self.assertShows("P  1.", "P128 + 1 wraps to P1")
         self.s.let_go("SHIFT")
         self.s.ms(LOAD_MS)
         self.assertEqual(self.s.settings()["patch"], 0)
@@ -1385,6 +1385,30 @@ class SystemMenu(PanelTest):
         self.assertShows("dBrt")
         self.s.ms(800)
         self.assertShows("   8", "brightness survives restart; display and LEDs share the setting")
+
+    def test_variation_scale_is_system_wide_and_persists(self):
+        self.assertEqual(self.s.settings()["variation-scale"], 50, "default scale")
+        self.open()
+        self.page("9", "diSP")
+        self.s.press("9")
+        self.assertShows("dBrt")
+        self.s.press("9")
+        self.assertShows("vArS")
+        self.s.ms(800)
+        self.assertShows("  50")
+        self.s.turn(-1)
+        self.assertShows("  49")
+        self.assertEqual(self.s.settings()["variation-scale"], 49)
+        self.s.ms(1100)
+
+        self.power_cycle()
+        self.open()
+        self.s.press("9")
+        self.s.press("9")
+        self.s.press("9")
+        self.s.ms(800)
+        self.assertShows("  49", "variation scale survives restart")
+        self.assertEqual(self.s.settings()["variation-scale"], 49)
 
     def test_perf_and_rec_do_nothing(self):
         self.open()  # (key 8 is MIDI out from 0.10.0: MidiOut; 9 and 0 the panel's: DisplayHold)
@@ -2361,23 +2385,24 @@ class ValueNudge(PanelTest):
         self.s.press("PRESET")
         self.assertShows("PAnL")
 
-    def test_shift_value_keeps_stepping_ten_patches(self):
+    def test_held_shift_keeps_value_for_fine_adjustment(self):
         self.s.press("REC", "3", "REC")
         self.s.ms(1100)
         self.touch("RESONANCE", 0.3)
-        before = self.s.params_raw()["resonance"]
+        before = self.tenths("resonance")
         self.s.hold("SHIFT")
         self.s.turn(1)
-        self.assertShows("P 13.")
+        self.assertShows("  0.1")
         self.s.let_go("SHIFT")
-        self.assertEqual(self.s.params_raw()["resonance"], before)
+        self.assertEqual(self.tenths("resonance"), before + 1)
+        self.assertEqual(self.s.settings()["patch"], 2, "still P3")
 
     def on_p3(self):
         self.s.press("REC", "3", "REC")
         self.s.ms(1100)
 
     def test_with_stay_value_adjusts_the_value_for_as_long_as_it_shows(self):
-        """#75: not only in the first 1.5 s; held Shift + VALUE still steps ten patches"""
+        """#75: a displayed value remains adjustable with Shift held and Stay enabled."""
         self.on_p3()
         self.s.setting("display-hold", 1)  # Stay
         self.touch("RESONANCE", 0.3)
@@ -2391,13 +2416,13 @@ class ValueNudge(PanelTest):
         self.assertEqual(self.s.settings()["patch"], 2, "still P3")
         self.s.hold("SHIFT")
         self.s.turn(1)
-        self.assertShows("P 13.")
+        self.assertShows("  0.4")
+        self.assertEqual(self.tenths("resonance"), 4)
         self.s.let_go("SHIFT")
-        self.s.ms(LOAD_MS)
-        self.assertEqual(self.s.settings()["patch"], 12, "P13 loads")
+        self.assertEqual(self.s.settings()["patch"], 2, "still P3")
 
     def test_a_latched_shift_leaves_value_to_the_value_on_the_display(self):
-        """#77: latching Shift keeps the knob's value, and VALUE adjusts it; held Shift + VALUE steps ten patches"""
+        """#77: latching Shift keeps the knob's value available to VALUE."""
         self.on_p3()
         self.touch("RESONANCE", 0.3)
         self.assertShows("   0.")
@@ -2419,12 +2444,17 @@ class ValueNudge(PanelTest):
         self.assertShows("SY.oF")
         self.assertEqual(self.s.buttons()[SWITCH["SYNC"]], 0)
 
-    def test_a_latched_shift_with_nothing_shown_still_steps_ten_patches(self):
+    def test_latched_shift_cannot_browse_until_patch_number_is_shown(self):
         self.on_p3()
         self.s.press("SHIFT", "SHIFT")
-        self.s.ms(1000)  # past SHFt
-        self.s.turn(1)
-        self.assertShows("P 13.")
+        self.s.turn(1)  # SHFt is still on the display
+        self.assertShows("SHFt")
+        self.assertEqual(self.s.settings()["patch"], 2)
+
+        self.s.ms(1000)  # the patch number is shown again, so VALUE can browse
+        self.s.turn(1, every=200)
+        self.assertShows("P  4.")
+        self.assertEqual(self.s.settings()["patch"], 2, "preview hasn't loaded yet")
 
     def test_a_filter_adsr_knob_under_a_latched_shift_is_env3s_and_value_adjusts_that(self):
         self.on_p3()
@@ -2442,8 +2472,8 @@ class ValueNudge(PanelTest):
         self.s.press("SHIFT", "SHIFT")
         self.assertShows("SHFt")
         self.s.ms(1000)
-        self.s.turn(1)
-        self.assertShows("P 13.", "nothing to adjust: Shift + VALUE's ten patches")
+        self.s.turn(1, every=200)
+        self.assertShows("P  4.", "the patch number is shown, so VALUE previews the next patch")
         self.assertEqual((self.tenths("env3-att"), self.tenths("fil-att")), (0, 0))
 
     def test_with_stay_a_late_latch_keeps_the_value_too(self):
@@ -2594,6 +2624,63 @@ class Shift(PanelTest):
                 self.assertRegex(value, r"\d|ALL", f"{pot}'s value after the name")
                 self.s.ms(1600)
                 self.assertShows("P  1")
+
+    def test_latched_shift_value_adjusts_every_non_route_secondary(self):
+        cases = (
+            ("FREQ_A", "OvAr", "osc-variation", 0, 99),
+            ("FREQ_B", "OrAn", "osc-random", 0, 99),
+            ("LFO_FREQ", "dLY", "lfo-delay", 0, 99),
+            ("LFO_AMOUNT", "FAdE", "lfo-fade", 0, 99),
+            ("GLIDE", "drFt", "drift", 0, 99),
+            ("MASTER_TUNE", "dEtU", "detune", 0, 100),
+            ("FINE", "bEnd", "bend", 1, 12),
+            ("CUTOFF", "nAC1", "macro 1 1", 0, 198),
+            ("RESONANCE", "nAC2", "macro 1 2", 0, 198),
+            ("A_LEVEL", "CC.A", "cc-a", 1, 127),
+            ("B_LEVEL", "CC.b", "cc-b", 1, 127),
+            ("NOISE", "CHnL", "midi-channel", 0, 16),
+            ("PMOD_FIL_ENV", "P.UP", "pickup", 0, 1),
+        )
+        self.s.press("SHIFT", "SHIFT")
+        for pot, label, setting, low, high in cases:
+            with self.subTest(pot=pot):
+                self.s.setting("pickup", 0)
+                self.s.pot(pot, 0.3)
+                self.s.pot(pot, 0.4)
+                self.assertShows(label)
+                self.s.ms(520)
+                before = self.s.settings()[setting]
+                step = 1 if before < high else -1
+                self.s.turn(step)
+                self.assertEqual(self.s.settings()[setting], before + step)
+
+    def test_held_shift_value_remains_on_its_secondary(self):
+        self.s.setting("pickup", 0)
+        self.s.hold("SHIFT")
+        self.s.pot("FREQ_A", 0.3)
+        self.s.pot("FREQ_A", 0.4)
+        self.assertShows("OvAr")
+        self.s.ms(520)
+        before = self.s.settings()["osc-variation"]
+        self.s.turn(1)
+        self.assertEqual(self.s.settings()["osc-variation"], before + 1)
+        self.assertEqual(self.s.settings()["patch"], 0, "VALUE didn't browse patches")
+        self.s.let_go("SHIFT")
+
+    def test_latched_shift_value_adjusts_velocity_route_depth_by_tenths(self):
+        self.s.setting("pickup", 0)
+        self.s.press("SHIFT", "SHIFT")
+        for pot, dest, label in (("MASTER_VOL", VCA, "VE.A"), ("FIL_ENV_AMT", CUTOFF, "VE.F")):
+            self.s.request(0x56, 0, VELOCITY, dest, (40 + 99) >> 7, (40 + 99) & 0x7F)
+            self.s.pot(pot, 0.3)
+            self.s.pot(pot, 0.4)
+            self.assertShows(label)
+            self.s.ms(520)
+            self.s.turn(1)
+            slot = next(i for i, (source, target, _) in enumerate(self.s.route_table())
+                        if source == VELOCITY and target == dest)
+            fine = self.s.reply(0x67, 0)[slot + 1] - 9
+            self.assertEqual(fine, 1, f"{label} gets a tenth-step VALUE adjustment")
 
     def test_oscillator_variation_uses_freq_a_without_changing_its_pitch(self):
         self.s.pot("FREQ_A", 0.0)
@@ -6474,6 +6561,7 @@ class OscillatorVariation(PanelTest):
         self.assertEqual(self.pitch_cvs(), varied)
 
     def test_full_amount_reaches_20_cents_across_the_voice_profile(self):
+        self.s.setting("variation-scale", 100)
         self.s.setting("drift", 0)
         for note in range(60, 68):
             self.s.note(note)
@@ -6487,6 +6575,37 @@ class OscillatorVariation(PanelTest):
         cents = [
             abs(varied[cv + voice] - standard[cv + voice]) / CV_PER_SEMITONE * 100
             for voice in voices for cv in (CV_OSC_A1, CV_OSC_B1)
+        ]
+        self.assertAlmostEqual(max(cents), 20, delta=0.5)
+
+    def test_variation_scale_mutes_or_halves_the_fixed_profile(self):
+        self.s.setting("drift", 0)
+        self.s.setting("osc-variation", 0)
+        for note in range(60, 68):
+            self.s.note(note)
+        self.s.ms(20)
+        standard = self.s.cvs()
+
+        self.s.setting("variation-scale", 50)
+        self.s.setting("osc-variation", 99)
+        self.s.ms(20)
+        half = self.s.cvs()
+        cents = [
+            abs(half[cv + voice] - standard[cv + voice]) / CV_PER_SEMITONE * 100
+            for voice in self.s.gated() for cv in (CV_OSC_A1, CV_OSC_B1)
+        ]
+        self.assertAlmostEqual(max(cents), 10, delta=0.5)
+
+        self.s.setting("variation-scale", 0)
+        self.s.ms(10)
+        self.assertEqual(self.pitch_cvs(), (standard[CV_OSC_A1 + self.s.gated()[0]], standard[CV_OSC_B1 + self.s.gated()[0]]))
+
+        self.s.setting("variation-scale", 100)
+        self.s.ms(10)
+        full = self.s.cvs()
+        cents = [
+            abs(full[cv + voice] - standard[cv + voice]) / CV_PER_SEMITONE * 100
+            for voice in self.s.gated() for cv in (CV_OSC_A1, CV_OSC_B1)
         ]
         self.assertAlmostEqual(max(cents), 20, delta=0.5)
 
@@ -6565,6 +6684,7 @@ class LinkedVariation(PanelTest):
         super().setUp()
         self.s.no_routes()
         self.s.setting("drift", 0)
+        self.s.setting("variation-scale", 100)
 
     def toggle(self, page, enabled):
         self.s.press("SETTINGS", "9")
@@ -6596,7 +6716,21 @@ class LinkedVariation(PanelTest):
         self.s.ms(700)
         self.assertShows("On")
 
+    def test_variation_scale_halves_linked_filter_offsets(self):
+        self.s.setting("variation-scale", 50)
+        self.s.setting("osc-variation", 99)
+        for n in range(60, 68):
+            self.s.note(n)
+        self.s.ms(30)
+        before = self.s.cvs()
+        self.toggle(6, True)
+        self.s.ms(20)
+        after = self.s.cvs()
+        offsets = [(after[CV_FIL1 + v] - before[CV_FIL1 + v]) / CV_PER_SEMITONE * 100 for v in range(8)]
+        self.assertAlmostEqual(offsets[2], 10, delta=0.5)
+
     def test_filter_random_is_bounded_and_held(self):
+        self.s.setting("variation-scale", 50)
         self.s.setting("osc-random", 99)
         for n in range(60, 68):
             self.s.midi(0x90, n, 100)
@@ -6607,7 +6741,7 @@ class LinkedVariation(PanelTest):
         varied = self.s.cvs()
         offsets = [(varied[CV_FIL1 + v] - before[CV_FIL1 + v]) / CV_PER_SEMITONE * 100 for v in range(8)]
         self.assertTrue(any(abs(x) > 0.5 for x in offsets))
-        self.assertTrue(all(abs(x) <= 4.5 for x in offsets), offsets)
+        self.assertTrue(all(abs(x) <= 2.5 for x in offsets), offsets)
         self.s.setting("osc-random", 0)
         self.s.ms(30)
         self.assertEqual(self.s.cvs()[CV_FIL1:CV_FIL1 + 8], varied[CV_FIL1:CV_FIL1 + 8])
@@ -6632,6 +6766,19 @@ class LinkedVariation(PanelTest):
         self.s.ms(100)
         cvs = self.s.cvs()
         self.assertLess(max(cvs[CV_AMP1:CV_AMP1 + 8]) - min(cvs[CV_AMP1:CV_AMP1 + 8]), 10)
+
+    def test_variation_scale_halves_linked_envelope_times(self):
+        self.s.setting("variation-scale", 50)
+        self.s.setting("env-curve 1", 1)
+        self.s.param(0, "amp-att", 12000)
+        self.s.setting("osc-variation", 99)
+        self.toggle(7, True)
+        for n in range(60, 68):
+            self.s.midi(0x90, n, 100)
+        self.s.ms(300)
+        cvs = self.s.cvs()
+        levels = [(cvs[CV_AMP1 + v] / 65535 - 0.07) / 0.93 for v in range(8)]
+        self.assertAlmostEqual(levels[2] / levels[5], 0.975 / 1.025, delta=0.02)
 
     def test_filter_and_extra_envelopes_vary_per_voice(self):
         self.s.setting("env-curve 1", 0x55)

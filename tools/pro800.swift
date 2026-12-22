@@ -1022,7 +1022,7 @@ let settingNames: [String] = ["lfo-sync", "lfo-trigger", "layers", "split", "key
        "route-both 2 (0-7)", "route-both 2 (8-15)", "unison-voices", "arp-range", "arp-extend", "arp-chaos", "init-patch",
        "midi-socket", "notes-out", "out-channel", "clock-out", "knob-cc", "cc-out-a", "cc-out-b", "pc-out",
        "display-hold", "beat-led", "env-scale", "osc-variation", "osc-random",
-       "note-center 1", "note-center 2", "filter-variation", "env-variation",
+       "note-center 1", "note-center 2", "filter-variation", "env-variation", "variation-scale",
        "env-select", "preset-mode", "patch", "morph"]
 let linkNames = ["amp-env", "filter-env", "env3", "env4", "lfo1", "lfo2", "filter"]
 let curveNames = ["analog", "linear", "swell"]
@@ -1054,7 +1054,7 @@ func setSetting() {
         "lfo-delay|lfo-fade <lfo 1|2> <0-99> | cc-a|cc-b <controller 1-127> | macro <layer 1|2> <1|2> <offset -99..99> | " +
         "clock midi|internal|sync-in | bpm <30-300> | midi-channel all|<1-16> | pickup on|off | init-patch none|<slot> | " +
         "midi-socket thru|out|merge | notes-out off|keys|played | out-channel follow|<1-16> | clock-out|knob-cc|pc-out on|off | " +
-        "display-hold auto|stay|<2-20 s> | beat-led on|off | env-scale standard|gentle|gentlest | osc-variation|osc-random <0-99> | " +
+        "display-hold auto|stay|<2-20 s> | beat-led on|off | variation-scale <0-100> | env-scale standard|gentle|gentlest | osc-variation|osc-random <0-99> | " +
         "note-center <layer 1|2> <0-127> | filter-variation|env-variation on|off | " +
         "cc-out-a|cc-out-b default|<1-127, not 1 6 32 38 64 96-101 120-127> | " +
         "shape <layer 1|2> <lfo 1|2> \(shapeNames.joined(separator: "|")) | lfo2-dests <layer 1|2> none|pitch,filter,pw | " +
@@ -1109,6 +1109,8 @@ func setSetting() {
         (id, v) = (UInt8(108 + l), n)
     } else if args.count == 2, ["filter-variation", "env-variation"].contains(args[0]), ["off", "on"].contains(args[1]) {
         (id, v) = (args[0] == "filter-variation" ? 111 : 112, args[1] == "on" ? 1 : 0)
+    } else if args.count == 2, args[0] == "variation-scale", let n = Int(args[1]), (0...100).contains(n) {
+        (id, v) = (113, n)
     } else if args.count == 2, args[0] == "display-hold", let h = ["auto": 0, "stay": 1][args[1]] ?? Int(args[1]).flatMap({ (2...20).contains($0) ? $0 : nil }) {
         (id, v) = (104, h) // how long an edit stays on the display (0.10.5, system-wide)
     } else if args.count == 2, args[0] == "beat-led", ["on", "off"].contains(args[1]) {
@@ -1306,9 +1308,10 @@ func settings() {
         case 104: text = v == 0 ? "auto (as ever)" : v == 1 ? "stay (until something else shows)" : "\(v) s"
         case 105: text = v != 0 ? "off (quiet)" : "on (blinks on the beat)"
         case 106: text = ["standard", "gentle", "gentlest"][safe: v] ?? text
-        case 107: text = v == 0 ? "off" : "\(v)% (up to ±20 cents)"
-        case 108: text = v == 0 ? "off" : "\(v)% (up to ±\(String(format: "%.1f", 4.0 * Double(v) / 99.0)) cents)"
+        case 107: text = v == 0 ? "off" : "\(v)% (up to ±20 cents at variation-scale 100%)"
+        case 108: text = v == 0 ? "off" : "\(v)% (up to ±\(String(format: "%.1f", 4.0 * Double(v) / 99.0)) cents at variation-scale 100%)"
         case 111, 112: text = v != 0 ? "on" : "off"
+        case 113: text = "\(v)%"
         case settingNames.firstIndex(of: "env-select")!: text = ["filter and amp", "env 3", "env 4", "env 3 / env 4 (Shift)"][safe: v] ?? text
         case settingNames.firstIndex(of: "patch")!: text = slotName(v)
         case settingNames.firstIndex(of: "morph")!: text = v == 0 ? "none" : slotName(v - 1)

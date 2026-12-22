@@ -1,6 +1,6 @@
 # PRO-8000 / PRO-8000x panel and parameter reference
 
-Quick reference for the combined PRO-8000x 0.12.1 firmware. Klaine's original PRO-8000 supplies the underlying panel
+Quick reference for the combined PRO-8000x 0.12.2 firmware. Klaine's original PRO-8000 supplies the underlying panel
 and engine; the entries below include this fork's additions. The [manual](MANUAL.md) explains the lineage.
 
 ## PRO-8000x additions
@@ -13,6 +13,8 @@ and engine; the entries below include this fork's additions. The [manual](MANUAL
 - A 10-step shared display/LED brightness setting and shorter mod-route number display.
 - Adjustable per-layer Note Number center, optional linked filter and envelope variation, and panel access to
   Both/Via route editing, individual LFO/envelope copying, scale, morph, note priority and unison voices.
+- System-wide Variation scale (0-100%, default 50%), VALUE adjustment for Shift secondary parameters, and patch
+  browsing only while the patch number or its preview is displayed.
 
 See [release notes](RELEASE-NOTES.md) for the version-by-version history.
 Use the [PRO-8000x WebMIDI editor](https://planist79.github.io/PRO-8000x/editor/) or
@@ -129,7 +131,7 @@ Hold Settings for about 0.6 seconds or press Shift + Settings. The Settings LED 
 | 6 | Tempo | Internal clock, 30-300 BPM. Tap Sync Clock to set tempo directly. |
 | 7 | Init patch | Built-in sound or patch P1-P128, loaded by holding Perf. |
 | 8 | MIDI out | Arp Up-Dn steps through THRU socket mode, notes out, output channel, clock out, knob CC out and program-change out. See [MIDI out](MANUAL.md#midi-out-0100) for values. |
-| 9 | Display / brightness | First press: `diSP` display hold (Auto, Stay, 2-20 seconds); press 9 again: `dBrt` shared display and LED brightness, 0-9 (dimmest-brightest). Press 9 again to return to `diSP`. |
+| 9 | Display / brightness / variation | Repeated presses cycle `diSP` display hold (Auto, Stay, 2-20 seconds), `dBrt` shared display/LED brightness (0-9), and `vArS` system-wide variation scale (0-100%, default 50%), then return to `diSP`. |
 | 0 | Beat LED | Enable or disable the Sync Clock beat indicator. |
 
 The display and LEDs share the HT16K33 hardware brightness level and cannot be adjusted independently. System settings

@@ -153,9 +153,16 @@ static uint32_t global_changed_at;
 #define MAP_MAGIC 0x50384D31u // "P8M1"
 #define MAP_SIZE (4 + 128 + 64 + 4)
 _Static_assert(MAP_ADDRESS + MAP_SIZE <= STORE_TUNING_ADDRESS && MAP_ADDRESS >= 0x1F400u + 32, "the CC map's block");
+#define VARIATION_ADDRESS (MAP_ADDRESS + MAP_SIZE)
+#define VARIATION_MAGIC 0x50385631u // "P8V1"
+#define VARIATION_SIZE 12
+_Static_assert(VARIATION_ADDRESS + VARIATION_SIZE <= STORE_TUNING_ADDRESS, "the variation scale's block");
 static uint8_t map_ids[128], map_nibbles[128];
 static int map_stored, map_dirty, map_changed, map_failures;
 static uint32_t map_changed_at;
+static uint8_t variation_scale = 50;
+static int variation_dirty, variation_changed, variation_failures;
+static uint32_t variation_changed_at;
 
 static void global_mark(void)
 {
@@ -223,6 +230,21 @@ static int write_map(void)
     return 1;
 }
 
+static int write_variation(void)
+{
+    uint8_t b[VARIATION_SIZE] = {0};
+    put32(b, VARIATION_MAGIC);
+    b[4] = variation_scale;
+    put32(b + 8, checksum(b, 8));
+    if (!eeprom_write(VARIATION_ADDRESS, b, sizeof b)) {
+        variation_failures++;
+        return 0;
+    }
+    variation_dirty = 0;
+    variation_failures = 0;
+    return 1;
+}
+
 static void map_mark(void)
 {
     map_dirty = map_changed = 1;
@@ -272,6 +294,15 @@ static void map_poll(uint32_t now)
 void store_poll(uint32_t now)
 {
     map_poll(now);
+    if (variation_dirty && variation_failures < GLOBAL_TRIES) {
+        if (variation_changed) {
+            variation_changed = 0;
+            variation_changed_at = now;
+        } else if (now - variation_changed_at >= GLOBAL_REST_MS) {
+            variation_changed_at = now;
+            write_variation();
+        }
+    }
     if (!global_dirty || global_failures >= GLOBAL_TRIES)
         return;
     if (global_changed) { // the setters don't know the time
@@ -289,6 +320,8 @@ void store_flush(void)
         write_global();
     if (map_dirty && map_failures < GLOBAL_TRIES)
         write_map();
+    if (variation_dirty && variation_failures < GLOBAL_TRIES)
+        write_variation();
 }
 
 // Wipes the patch area (every record all zero: empty) and writes the global block for this format
@@ -334,6 +367,11 @@ void store_init(void)
         global.last_patch = 0;
     if (global.valid && global.format != FORMAT) // our older layout: the patches can't be read, so start clean
         formatted = format_patches();
+    variation_scale = 50;
+    uint8_t v[VARIATION_SIZE];
+    eeprom_read(VARIATION_ADDRESS, v, sizeof v);
+    if (get32(v) == VARIATION_MAGIC && get32(v + 8) == checksum(v, 8) && v[4] <= 100)
+        variation_scale = v[4];
     uint8_t m[MAP_SIZE]; // the CC map: a stored one only under its magic and checksum (stock's leftovers aren't)
     eeprom_read(MAP_ADDRESS, m, sizeof m);
     map_stored = get32(m) == MAP_MAGIC && get32(m + MAP_SIZE - 4) == checksum(m, MAP_SIZE - 4);
@@ -827,4 +865,15 @@ void store_set_panel_brightness(int value)
         return;
     int flags = store_midi_out(STORE_PANEL_FLAGS) & 1;
     store_set_midi_out(STORE_PANEL_FLAGS, flags | (value + 1) << 1);
+}
+
+int store_variation_scale(void) { return variation_scale; }
+
+void store_set_variation_scale(int value)
+{
+    if (value < 0 || value > 100 || variation_scale == value)
+        return;
+    variation_scale = (uint8_t)value;
+    variation_dirty = variation_changed = 1;
+    variation_failures = 0;
 }

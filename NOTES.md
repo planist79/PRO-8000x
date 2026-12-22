@@ -430,7 +430,7 @@ Our firmware owns the EEPROM (decided 2026-10-27); `backup/2026-10-27/eeprom-sto
   mode, split, LFO sync and retrigger, latching buttons, keyboard tracking, both layers' 26 knob values (u16),
   reserved space for mod routes, checksum.
 - 0x19000–0x1F3FF: the stock factory bank, untouched (importable later).
-- 0x1F400: global block `P8G1` (last patch, preset/manual); from 0.10.0 0x1F420-0x1F4E7 the user's CC map (`P8M1`, 128 ids, 64 nibble bytes, a checksum; no block: the default). 0x1F500: the autotune tables, which now survive
+- 0x1F400: global block `P8G1` (last patch, preset/manual); from 0.10.0 0x1F420-0x1F4E7 the user's CC map (`P8M1`, 128 ids, 64 nibble bytes, a checksum; no block: the default); 0.12.2 uses 0x1F4E8-0x1F4F3 for the system variation scale (`P8V1`, value and checksum). 0x1F500: the autotune tables, which now survive
   firmware updates (no more retune after `install`).
 - Import (`pro800 import --yes`): converted all 112 stock patches in place, names kept, 0 errors. The stock fields
   map one to one (u16 little-endian; LFO shape pulse → square; LFO targets bit 0 freq, 1 filter, 2 PW), but the
